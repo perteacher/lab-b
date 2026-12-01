@@ -89,6 +89,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
     <p>숫자는 <b>처음 1초만</b> 보여.<br>그다음은 머릿속으로 세서<br><b>목표 시간에 딱 맞춰</b> 화면을 탭!</p>
     <div class="challenge" id="chal"></div>
     <button class="big-btn" id="startBtn">시작하기</button>
+    <p class="goal" id="introBest" style="display:none"></p>
     <p class="sub">5라운드 · 약 1분 · 마지막 판은 숫자가 아예 안 보여 😈</p>
   </section>
 
@@ -159,6 +160,8 @@ let rival=parseFloat(params.get('c'));
 if(!(rival>=0&&rival<=100)) rival=null;
 if(rival!==null){ const c=$('#chal'); c.style.display='block'; c.innerHTML=`⚔️ 친구가 도전장을 보냈어!<br><span style="font-size:1.6rem;color:var(--acc)">${rival.toFixed(1)}점</span><br>숫자 안 보고 이 기록 넘을 수 있어?`; $('#startBtn').textContent='도전 받아들이기 🔥'; }
 let best=null; try{ best=parseFloat(localStorage.getItem('hsw_best')); if(isNaN(best)) best=null; }catch(e){}
+function showIntroBest(){ const el=$('#introBest'); if(best!==null&&rival===null){ el.style.display='block'; el.textContent=`🏅 내 최고 ${best.toFixed(1)}점 — 오늘은 깰 수 있을까?`; } }
+showIntroBest();
 
 /* ---------- intro demo ---------- */
 let demoStart=performance.now();
@@ -217,19 +220,30 @@ function stopRun(){
       else { df.textContent=(d>0?'+':'−')+ad.toFixed(2)+'초 '+(d>0?'느림 🐢':'빠름 🐇');
         df.style.color= ad<.1?'var(--good)': ad<.4?'var(--acc)':'var(--bad)';
         if(ad<.1){ chord([659,880,1047]); buzz(40); df.classList.add('pop');} else if(ad<.4){ beep(587,.15,'triangle',.12); } else { beep(196,.25,'sawtooth',.07); buzz(120); df.classList.add('shake');} }
-      $('#hint').textContent= quip(ad, R.t) ;
+      $('#hint').textContent= quip(ad, R.t, d);
       setTimeout(()=>{ if(state==='reveal') $('#blind').textContent = round<ROUNDS.length-1? '탭해서 다음 라운드 ▶':'탭해서 결과 보기 ▶'; },500);
     } };
   anim();
 }
-function quip(ad,t){
-  const p=ad/t;
-  if(ad<.03) return '소름… 혹시 시계 삼켰어?';
-  if(p<.02) return '거의 원자시계급 ⚛️';
-  if(p<.05) return '좋은데? 👍';
-  if(p<.12) return '음… 나쁘지 않아';
-  if(p<.25) return '시간이 살짝 고무줄';
-  return '혹시 다른 차원에 다녀옴?';
+// 멘트 풀: 등급별 공통 + 빠름/느림 전용. 한 판 안에서 같은 멘트 반복 안 함
+const QUIPS={
+  wow:['소름… 혹시 시계 삼켰어?','이거 녹화해둘 걸 그랬다','손가락에 메트로놈 달렸나?','방금 그거 실화임?'],
+  great:['거의 원자시계급 ⚛️','심판 자격증 발급 가능','이 정도면 몸속에 쿼츠 들어있음','오… 감 잡았네?'],
+  good:['좋은데? 👍','이 정도면 상위권 감각','살짝 아깝다!','안정적인 손가락'],
+  ok:{fast:['마음이 한 박자 앞섰다','급하다 급해 🏃','머릿속 시계 배터리 과충전?'],slow:['음… 나쁘지 않아','한 박자 여유로운 편','머릿속 시계가 커피 마시러 감 ☕']},
+  meh:{fast:['혹시 지각 중이야?','시간이 아직 출발도 안 했어','성격 급한 거 들켰다'],slow:['시간이 살짝 고무줄','중간에 딴생각 했지?','버퍼링 걸린 시계 ⏳']},
+  lost:{fast:['출발 신호에 바로 골인함','시간을 앞질러 버림 🚀','그건 스톱워치가 아니라 반사신경'],slow:['혹시 다른 차원에 다녀옴?','잠깐 졸았던 거 아니지? 😴','시계가 산책 나감 🚶']}
+};
+let usedQ=new Set();
+function pick(arr){ const fresh=arr.filter(x=>!usedQ.has(x)); const pool=fresh.length?fresh:arr; const q=pool[Math.floor(Math.random()*pool.length)]; usedQ.add(q); return q; }
+function quip(ad,t,d){
+  const p=ad/t, dir=d<0?'fast':'slow';
+  if(ad<.03) return pick(QUIPS.wow);
+  if(p<.02) return pick(QUIPS.great);
+  if(p<.05) return pick(QUIPS.good);
+  if(p<.12) return pick(QUIPS.ok[dir]);
+  if(p<.25) return pick(QUIPS.meh[dir]);
+  return pick(QUIPS.lost[dir]);
 }
 function next(){
   round++;
@@ -252,7 +266,7 @@ function onTap(ev){
 $('#play').addEventListener('pointerdown',onTap);
 document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ if($('#play').classList.contains('on')){ e.preventDefault(); onTap(e);} else if($('#intro').classList.contains('on')&&!e.repeat){e.preventDefault();begin();} } });
 
-function begin(){ audio(); beep(880,.06); round=0; results=[]; show('play'); setupRound(); }
+function begin(){ audio(); beep(880,.06); round=0; results=[]; usedQ=new Set(); show('play'); setupRound(); }
 $('#startBtn').addEventListener('click',begin);
 $('#againBtn').addEventListener('click',begin);
 

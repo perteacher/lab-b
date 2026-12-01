@@ -66,6 +66,9 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .shake{animation:shake .35s}
 .foot a{color:#55587f}
+#result.themed .card{border:2px solid var(--theme);box-shadow:0 0 30px color-mix(in srgb,var(--theme) 25%,transparent)}
+#result.themed .score{color:var(--theme)}
+.goal{margin-top:8px;font-weight:800;font-size:.95rem;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -99,6 +102,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
       <div class="score" id="score">0</div>
       <div class="title" id="rtitle"></div>
       <div class="sub" id="rdesc"></div>
+      <div class="goal" id="goal"></div>
       <div class="vs" id="vs"></div>
       <table id="tbl"></table>
     </div>
@@ -258,20 +262,25 @@ function computeScore(){
   const per=results.map(r=>Math.max(0, 100*(1-Math.abs(r.d)/r.t*2.5)));
   return per.reduce((a,b)=>a+b,0)/per.length;
 }
+// [최소점, 칭호, 설명, 테마색, 배경 상단색]
 const TITLES=[
-  [97,'⚛️ 원자시계 인간','세슘 원자도 너한테 시간 물어보러 올 듯.'],
-  [92,'⏱️ 인간 스톱워치','체육대회 계주 심판 자격 충분.'],
-  [85,'⌚ 꽤 정확한 손목시계','가끔 몇 초 틀리지만 믿을 만해.'],
-  [75,'🍜 컵라면 타이머','3분은 대충 맞추는 생활형 시계.'],
-  [60,'⏰ 알람 5분 뒤 끄는 사람','시간이 내 맘대로 흘러가는 타입.'],
-  [40,'🫠 시간이 고무줄','1초가 어떨 땐 길고 어떨 땐 짧고.'],
-  [0,'🌀 시간 여행자','혹시 다른 시간대에서 왔어?']
+  [97,'⚛️ 원자시계 인간','세슘 원자도 너한테 시간 물어보러 올 듯.','#7af0ff','#0d2a3a'],
+  [92,'⏱️ 인간 스톱워치','체육대회 계주 심판 자격 충분.','#ffcc33','#2e2510'],
+  [85,'⌚ 꽤 정확한 손목시계','가끔 몇 초 틀리지만 믿을 만해.','#4ee6a0','#0f2e24'],
+  [75,'🍜 컵라면 타이머','3분은 대충 맞추는 생활형 시계.','#ff9a4d','#331d0e'],
+  [60,'⏰ 알람 5분 뒤 끄는 사람','시간이 내 맘대로 흘러가는 타입.','#b48cff','#221636'],
+  [40,'🫠 시간이 고무줄','1초가 어떨 땐 길고 어떨 땐 짧고.','#ff7ac8','#33112a'],
+  [0,'🌀 시간 여행자','혹시 다른 시간대에서 왔어?','#8fa3ff','#151a3d']
 ];
-function tendency(){
+function nextGoal(sc){ // 바로 위 칭호까지 남은 점수
+  for(let i=TITLES.length-1;i>0;i--){ if(sc<TITLES[i-1][0] && sc>=TITLES[i][0]) return {need:TITLES[i-1][0]-sc,name:TITLES[i-1][1]}; }
+  return null;
+}
+function tendency(short){
   const m=results.reduce((a,r)=>a+r.d/r.t,0)/results.length;
-  if(m>0.04) return '느긋파 🐢 — 머릿속 시계가 실제보다 느리게 가는 편';
-  if(m<-0.04) return '성급파 🐇 — 머릿속 시계가 실제보다 빨리 가는 편';
-  return '균형파 ⚖️ — 빠르지도 느리지도 않게';
+  if(m>0.04) return short?'느긋파 🐢':'느긋파 🐢 — 머릿속 시계가 실제보다 느리게 가는 편';
+  if(m<-0.04) return short?'성급파 🐇':'성급파 🐇 — 머릿속 시계가 실제보다 빨리 가는 편';
+  return short?'균형파 ⚖️':'균형파 ⚖️ — 빠르지도 느리지도 않게';
 }
 let lastScore=0,lastTitle=null;
 function finish(){
@@ -279,6 +288,8 @@ function finish(){
   const sc=computeScore(); lastScore=sc;
   const T=TITLES.find(x=>sc>=x[0]); lastTitle=T;
   $('#rtitle').textContent=T[1]; $('#rdesc').innerHTML=T[2]+'<br>'+tendency();
+  document.documentElement.style.setProperty('--theme',T[3]); $('#result').classList.add('themed');
+  const ng=nextGoal(sc); $('#goal').textContent= ng? `다음 칭호 「${ng.name}」까지 ${Math.max(.1,ng.need).toFixed(1)}점!` : '👑 최고 칭호 달성. 이제 친구들을 괴롭힐 차례';
   $('#tbl').innerHTML=results.map((r,i)=>`<tr><td>${i+1}R · 목표 ${fmt(r.t)}${ROUNDS[i].show?'':' 😈'}</td><td>${fmt(r.got)}</td><td style="color:${Math.abs(r.d)<.1?'var(--good)':Math.abs(r.d)<.4?'var(--acc)':'var(--bad)'}">${r.d>=0?'+':'−'}${Math.abs(r.d).toFixed(2)}</td></tr>`).join('');
   let vs='';
   if(rival!==null){ const g=sc-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
@@ -299,17 +310,21 @@ function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); 
 function baseUrl(){ return location.origin+location.pathname; }
 function drawCard(){
   const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
-  const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#1a1c3a'); grd.addColorStop(1,'#0f1020'); g.fillStyle=grd; g.fillRect(0,0,W,H);
+  const TC=lastTitle[3];
+  const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,lastTitle[4]); grd.addColorStop(1,'#0f1020'); g.fillStyle=grd; g.fillRect(0,0,W,H);
+  g.fillStyle=TC; g.fillRect(0,0,W,14);
   // clock face decoration
-  g.save(); g.translate(W-170,190); g.strokeStyle='#ffcc3333'; g.lineWidth=10; g.beginPath(); g.arc(0,0,120,0,Math.PI*2); g.stroke();
+  g.save(); g.translate(W-170,190); g.strokeStyle=TC+'44'; g.lineWidth=10; g.beginPath(); g.arc(0,0,120,0,Math.PI*2); g.stroke();
   for(let i=0;i<12;i++){ g.rotate(Math.PI/6); g.beginPath(); g.moveTo(0,-100); g.lineTo(0,-112); g.stroke(); } g.restore();
   const F='"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
   g.fillStyle='#ffcc33'; g.font=`700 44px ${F}`; g.textAlign='left'; g.fillText('인간 스톱워치 ⏱️',80,130);
   g.fillStyle='#8d8fb3'; g.font=`500 36px ${F}`; g.fillText('숫자 없이 딱 맞춰 멈추기',80,190);
-  g.fillStyle='#ffcc33'; g.font=`900 220px ${F}`; g.fillText(lastScore.toFixed(1),70,450); const sw=g.measureText(lastScore.toFixed(1)).width;
+  g.fillStyle=TC; g.font=`900 220px ${F}`; g.fillText(lastScore.toFixed(1),70,450); const sw=g.measureText(lastScore.toFixed(1)).width;
   g.fillStyle='#8d8fb3'; g.font=`700 56px ${F}`; g.fillText('점',70+sw+14,450);
   g.fillStyle='#f4f4ff'; g.font=`900 72px ${F}`; g.fillText(lastTitle[1],80,570);
   g.fillStyle='#cfd0ea'; g.font=`500 38px ${F}`; g.fillText(lastTitle[2],80,635);
+  const tw=tendency(true); g.font=`800 34px ${F}`; const tww=g.measureText(tw).width+44; let bx=W-80-tww, by=410; if(70+sw+14+70>bx-10){ bx=80; by=212; } // 100.0점처럼 길면 부제 아래로
+  g.fillStyle=TC+'33'; roundRect(g,bx,by,tww,62,31); g.fill(); g.fillStyle=TC; g.textAlign='center'; g.fillText(tw,bx+tww/2,by+43); g.textAlign='left';
   // rows
   let y=720;
   results.forEach((r,i)=>{

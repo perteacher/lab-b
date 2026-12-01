@@ -35,6 +35,9 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 #clock.res{filter:none;opacity:1}
 .ring{width:230px;height:230px;border-radius:50%;display:grid;place-items:center;border:6px solid #2b2e52;position:relative}
 .ring.run{border-color:var(--acc);animation:breathe 1.6s ease-in-out infinite}
+.ring.evil{border-color:var(--bad);box-shadow:0 0 40px #ff6b8b55}
+.ring.evil.run{border-color:var(--bad)}
+#play.evilbg{background:radial-gradient(circle at 50% 55%,#3a1026 0,transparent 70%)}
 @keyframes breathe{50%{box-shadow:0 0 0 14px #ffcc3314}}
 .hint{font-weight:800;font-size:1.2rem;min-height:1.6rem}
 #diff{font-weight:900;font-size:1.4rem;min-height:1.9rem}
@@ -153,13 +156,14 @@ function setupRound(){
   $('#rlabel').textContent=`ROUND ${round+1}/${ROUNDS.length}`; renderDots();
   $('#tgt').textContent=fmt(R.t)+'초';
   const c=$('#clock'); c.className=''; c.textContent=R.show? '0.00' : '?.??';
-  $('#ring').className='ring';
-  $('#hint').textContent='탭해서 시작 👆'; $('#diff').textContent=''; $('#diff').style.color='';
+  $('#ring').className=R.show?'ring':'ring evil'; $('#play').classList.toggle('evilbg',!R.show);
+  $('#hint').textContent=R.show?'탭해서 시작 👆':'각오됐으면 탭 👆';
+  if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color='';
   $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
 }
 function startRun(){
   const R=ROUNDS[round]; state='run'; t0=performance.now();
-  $('#ring').className='ring run'; $('#hint').textContent='멈추고 싶을 때 탭!';
+  $('#ring').className=R.show?'ring run':'ring evil run'; $('#hint').textContent='멈추고 싶을 때 탭!';
   beep(660,.07,'square',.08); buzz(20);
   let hidden=false;
   const loop=()=>{

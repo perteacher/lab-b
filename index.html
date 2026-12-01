@@ -3,8 +3,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lab-b</title>
-<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#111;color:#eee;text-align:center}</style>
+<title>lab-b — 매주 하나씩 생기는 이상한 웹앱</title>
+<meta name="theme-color" content="#111">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#eee;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 16px 40px}
+h1{margin:0 0 4px;font-size:1.8rem}
+.lead{color:#9a9a9a;margin:0 0 24px;line-height:1.5}
+a.card{display:block;text-decoration:none;color:inherit;background:#1c1c24;border-radius:18px;padding:18px;margin-bottom:14px;border:2px solid #2a2a36;transition:transform .1s}
+a.card:active{transform:scale(.98)}
+a.card.new{border-color:#ffcc33}
+.tag{display:inline-block;font-size:.75rem;font-weight:800;padding:3px 8px;border-radius:999px;background:#ffcc33;color:#221a00;margin-bottom:8px}
+.tag.old{background:#333;color:#bbb}
+.card h2{margin:0 0 6px;font-size:1.3rem}
+.card p{margin:0;color:#b5b5c5;line-height:1.5}
+.soon{color:#666;border:2px dashed #2a2a36;border-radius:18px;padding:18px;text-align:center}
+footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
+</style>
 </head>
-<body><div><h1>lab-b</h1><p>첫 번째 앱 준비 중</p></div></body>
+<body>
+<main>
+  <h1>lab-b 🧪</h1>
+  <p class="lead">AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실.<br>2026년 12월, 4주 동안 4개.</p>
+
+  <!-- APPS: 이번 주 앱이 맨 위 -->
+  <a class="card new" href="human-stopwatch/">
+    <span class="tag">1주차 · NEW</span>
+    <h2>⏱️ 인간 스톱워치</h2>
+    <p>숫자는 1초만 보여. 그다음은 머릿속 시계로 딱 맞춰 멈추기. 너의 몸속 시계는 몇 점?</p>
+  </a>
+
+  <div class="soon">2주차 앱은 12월 8일에 등장 🔒</div>
+
+  <footer>로그인·광고·추적 없음. 기록은 각자 기기 안에만 저장돼요.<br>by perteacher × Claude</footer>
+</main>
+</body>
 </html>

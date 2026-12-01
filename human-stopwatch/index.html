@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>인간 스톱워치 — 숫자 없이 딱 맞춰 멈춰봐</title>
+<meta name="description" content="숫자가 1초 뒤에 사라진다. 머릿속 시계만으로 딱 맞춰 멈출 수 있을까?">
+<meta property="og:title" content="인간 스톱워치 ⏱️">
+<meta property="og:description" content="숫자가 사라진 뒤 정확히 멈추기. 너의 몸속 시계는 몇 점?">
+<meta name="theme-color" content="#0f1020">
+<style>
+:root{--bg:#0f1020;--fg:#f4f4ff;--dim:#8d8fb3;--acc:#ffcc33;--good:#4ee6a0;--bad:#ff6b8b;--card:#1b1d36}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overscroll-behavior:none}
+body{display:flex;justify-content:center}
+#app{width:100%;max-width:480px;min-height:100%;display:flex;flex-direction:column;padding:16px;user-select:none;-webkit-user-select:none}
+.screen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.screen.on{display:flex}
+h1{font-size:2.3rem;margin:0;letter-spacing:-1px}
+h1 small{display:block;font-size:1rem;color:var(--acc);letter-spacing:0;margin-bottom:6px}
+p{margin:0;line-height:1.55;color:#cfd0ea}
+.big-btn{border:0;border-radius:999px;background:var(--acc);color:#221a00;font-weight:800;font-size:1.25rem;padding:18px 40px;cursor:pointer;box-shadow:0 6px 0 #b38b00;transition:transform .06s}
+.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b38b00}
+.ghost{background:transparent;border:2px solid #3a3d66;color:var(--fg);border-radius:14px;padding:12px 16px;font-size:1rem;font-weight:700;cursor:pointer;flex:1}
+.demo{font-variant-numeric:tabular-nums;font-size:3.6rem;font-weight:900;color:var(--acc);height:4.4rem}
+.challenge{background:#2a1f45;border:2px dashed var(--acc);border-radius:14px;padding:10px 14px;font-weight:700;display:none}
+/* play */
+#play{justify-content:space-between;padding:8px 0 24px;cursor:pointer}
+.top{width:100%;display:flex;justify-content:space-between;color:var(--dim);font-weight:700}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#33365c;display:block}.dots i.done{background:var(--acc)}.dots i.cur{background:var(--fg)}
+.target{font-size:1.15rem;color:var(--dim)}
+.target b{display:block;font-size:2.6rem;color:var(--fg);font-variant-numeric:tabular-nums}
+#clock{font-variant-numeric:tabular-nums;font-size:5.2rem;font-weight:900;letter-spacing:-2px;transition:filter .5s,opacity .5s;min-height:6.5rem;line-height:6.5rem}
+#clock.hide{filter:blur(18px);opacity:.25}
+#clock.res{filter:none;opacity:1}
+.ring{width:230px;height:230px;border-radius:50%;display:grid;place-items:center;border:6px solid #2b2e52;position:relative}
+.ring.run{border-color:var(--acc);animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 14px #ffcc3314}}
+.hint{font-weight:800;font-size:1.2rem;min-height:1.6rem}
+#diff{font-weight:900;font-size:1.4rem;min-height:1.9rem}
+.blind{color:var(--bad);font-weight:800;font-size:.95rem;min-height:1.2rem}
+/* result */
+#result{justify-content:flex-start;padding-top:10px}
+.card{background:var(--card);border-radius:20px;padding:18px;width:100%}
+.score{font-size:4rem;font-weight:900;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.title{font-size:1.6rem;font-weight:900;margin-top:6px}
+.sub{color:var(--dim);margin-top:6px;font-size:.95rem}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td{padding:7px 4px;border-bottom:1px solid #2b2e52;font-size:.98rem}
+td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:right}td:nth-child(3){text-align:right;font-weight:800}
+.row{display:flex;gap:10px;width:100%}
+.vs{font-weight:800;margin-top:10px;font-size:1.05rem}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:700}
+#toast.on{opacity:1}
+.foot{color:#55587f;font-size:.75rem;margin-top:8px}
+.foot a{color:#55587f}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- INTRO -->
+  <section id="intro" class="screen on">
+    <h1><small>몸속 시계 테스트</small>인간 스톱워치 ⏱️</h1>
+    <div class="demo" id="demo">0.00</div>
+    <p>숫자는 <b>처음 1초만</b> 보여.<br>그다음은 머릿속으로 세서<br><b>목표 시간에 딱 맞춰</b> 화면을 탭!</p>
+    <div class="challenge" id="chal"></div>
+    <button class="big-btn" id="startBtn">시작하기</button>
+    <p class="sub">5라운드 · 약 1분 · 마지막 판은 숫자가 아예 안 보여 😈</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen">
+    <div class="top"><span id="rlabel">ROUND 1</span><span class="dots" id="dots"></span></div>
+    <div class="target">목표<b id="tgt">3.00초</b></div>
+    <div class="ring" id="ring"><div id="clock">0.00</div></div>
+    <div>
+      <div class="hint" id="hint">탭해서 시작</div>
+      <div id="diff"></div>
+      <div class="blind" id="blind"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen">
+    <div class="card">
+      <div class="sub">나의 몸속 시계 정확도</div>
+      <div class="score" id="score">0</div>
+      <div class="title" id="rtitle"></div>
+      <div class="sub" id="rdesc"></div>
+      <div class="vs" id="vs"></div>
+      <table id="tbl"></table>
+    </div>
+    <div class="row">
+      <button class="ghost" id="saveBtn">📸 결과 이미지</button>
+      <button class="ghost" id="dareBtn">⚔️ 도전장 보내기</button>
+    </div>
+    <button class="big-btn" id="againBtn">한 번 더!</button>
+    <div class="foot">기록은 이 기기 안에만 저장돼요 · <a href="../">다른 실험 보기</a></div>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+const ROUNDS = [
+  {t:3, show:1.0},
+  {t:5, show:1.0},
+  {t:7.77, show:1.0, note:'럭키 세븐'},
+  {t:10, show:1.0},
+  {t:6, show:0, note:'블라인드! 숫자 안 보여줌'}
+];
+const $ = s => document.querySelector(s);
+const screens = ['intro','play','result'];
+function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));}
+
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){ if(!ac){ try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(ac&&ac.state==='suspended') ac.resume(); return ac; }
+function beep(f=880,d=.08,type='sine',v=.15,when=0){
+  const a=audio(); if(!a) return;
+  const o=a.createOscillator(), g=a.createGain(); const t=a.currentTime+when;
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);
+}
+function chord(fs,step=.07,type='triangle'){ fs.forEach((f,i)=>beep(f,.25,type,.12,i*step)); }
+function buzz(ms){ try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){} }
+
+/* ---------- challenge param ---------- */
+const params=new URLSearchParams(location.search);
+let rival=parseFloat(params.get('c'));
+if(!(rival>=0&&rival<=100)) rival=null;
+if(rival!==null){ const c=$('#chal'); c.style.display='block'; c.textContent=`⚔️ 친구 기록 ${rival.toFixed(1)}점 — 이길 수 있어?`; }
+let best=null; try{ best=parseFloat(localStorage.getItem('hsw_best')); if(isNaN(best)) best=null; }catch(e){}
+
+/* ---------- intro demo ---------- */
+let demoStart=performance.now();
+(function demoLoop(){
+  if(!$('#intro').classList.contains('on')) { requestAnimationFrame(demoLoop); return; }
+  const e=((performance.now()-demoStart)/1000)%4;
+  const el=$('#demo');
+  if(e<1){ el.textContent=e.toFixed(2); el.style.filter='none'; el.style.opacity=1; }
+  else { el.textContent='?.??'; el.style.filter=`blur(${Math.min(8,(e-1)*16)}px)`; el.style.opacity=.5; }
+  requestAnimationFrame(demoLoop);
+})();
+
+/* ---------- game ---------- */
+let round=0, state='idle', t0=0, raf=0, results=[], lockUntil=0;
+function fmt(s){ return s.toFixed(2); }
+function renderDots(){ $('#dots').innerHTML=ROUNDS.map((_,i)=>`<i class="${i<round?'done':i===round?'cur':''}"></i>`).join(''); }
+function setupRound(){
+  const R=ROUNDS[round]; state='ready';
+  $('#rlabel').textContent=`ROUND ${round+1}/${ROUNDS.length}`; renderDots();
+  $('#tgt').textContent=fmt(R.t)+'초';
+  const c=$('#clock'); c.className=''; c.textContent=R.show? '0.00' : '?.??';
+  $('#ring').className='ring';
+  $('#hint').textContent='탭해서 시작 👆'; $('#diff').textContent=''; $('#diff').style.color='';
+  $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
+}
+function startRun(){
+  const R=ROUNDS[round]; state='run'; t0=performance.now();
+  $('#ring').className='ring run'; $('#hint').textContent='멈추고 싶을 때 탭!';
+  beep(660,.07,'square',.08); buzz(20);
+  let hidden=false;
+  const loop=()=>{
+    if(state!=='run') return;
+    const e=(performance.now()-t0)/1000; const c=$('#clock');
+    if(e<R.show){ c.textContent=fmt(e); }
+    else if(!hidden){ hidden=true; c.textContent='?.??'; if(R.show) c.className='hide'; }
+    raf=requestAnimationFrame(loop);
+  };
+  if(!R.show){ $('#clock').className='hide'; }
+  loop();
+}
+function stopRun(){
+  const e=(performance.now()-t0)/1000; cancelAnimationFrame(raf); state='reveal'; lockUntil=performance.now()+900;
+  const R=ROUNDS[round]; const d=e-R.t; results.push({t:R.t,got:e,d});
+  const c=$('#clock'); c.className='res'; $('#ring').className='ring';
+  // count-up reveal
+  const dur=600, s=performance.now();
+  const ad=Math.abs(d);
+  const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v);
+    if(k<1) requestAnimationFrame(anim); else {
+      const df=$('#diff');
+      if(ad<0.005){ df.textContent='🎯 완벽!! 오차 0.00초'; df.style.color='var(--acc)'; chord([784,988,1175,1568],.06); buzz([30,40,30,40,60]); }
+      else { df.textContent=(d>0?'+':'−')+ad.toFixed(2)+'초 '+(d>0?'느림 🐢':'빠름 🐇');
+        df.style.color= ad<.1?'var(--good)': ad<.4?'var(--acc)':'var(--bad)';
+        if(ad<.1){ chord([659,880,1047]); buzz(40);} else if(ad<.4){ beep(587,.15,'triangle',.12); } else { beep(196,.25,'sawtooth',.07); buzz(120);} }
+      $('#hint').textContent= quip(ad, R.t) ;
+      setTimeout(()=>{ if(state==='reveal') $('#blind').textContent = round<ROUNDS.length-1? '탭해서 다음 라운드 ▶':'탭해서 결과 보기 ▶'; },500);
+    } };
+  anim();
+}
+function quip(ad,t){
+  const p=ad/t;
+  if(ad<.03) return '소름… 혹시 시계 삼켰어?';
+  if(p<.02) return '거의 원자시계급 ⚛️';
+  if(p<.05) return '좋은데? 👍';
+  if(p<.12) return '음… 나쁘지 않아';
+  if(p<.25) return '시간이 살짝 고무줄';
+  return '혹시 다른 차원에 다녀옴?';
+}
+function next(){
+  round++;
+  if(round>=ROUNDS.length){ finish(); } else setupRound();
+}
+function onTap(ev){
+  if(!$('#play').classList.contains('on')) return;
+  ev.preventDefault();
+  const now=performance.now();
+  if(state==='ready') startRun();
+  else if(state==='run') stopRun();
+  else if(state==='reveal' && now>lockUntil) next();
+}
+$('#play').addEventListener('pointerdown',onTap);
+document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ if($('#play').classList.contains('on')){ e.preventDefault(); onTap(e);} else if($('#intro').classList.contains('on')&&!e.repeat){e.preventDefault();begin();} } });
+
+function begin(){ audio(); beep(880,.06); round=0; results=[]; show('play'); setupRound(); }
+$('#startBtn').addEventListener('click',begin);
+$('#againBtn').addEventListener('click',begin);
+
+/* ---------- scoring ---------- */
+function computeScore(){
+  // each round: 100 * max(0, 1 - |d|/t * 2.5) -> 20% off = 50pts, 40% off = 0
+  const per=results.map(r=>Math.max(0, 100*(1-Math.abs(r.d)/r.t*2.5)));
+  return per.reduce((a,b)=>a+b,0)/per.length;
+}
+const TITLES=[
+  [97,'⚛️ 원자시계 인간','세슘 원자도 너한테 시간 물어보러 올 듯.'],
+  [92,'⏱️ 인간 스톱워치','체육대회 계주 심판 자격 충분.'],
+  [85,'⌚ 꽤 정확한 손목시계','가끔 몇 초 틀리지만 믿을 만해.'],
+  [75,'🍜 컵라면 타이머','3분은 대충 맞추는 생활형 시계.'],
+  [60,'⏰ 알람 5분 뒤 끄는 사람','시간이 내 맘대로 흘러가는 타입.'],
+  [40,'🫠 시간이 고무줄','1초가 어떨 땐 길고 어떨 땐 짧고.'],
+  [0,'🌀 시간 여행자','혹시 다른 시간대에서 왔어?']
+];
+function tendency(){
+  const m=results.reduce((a,r)=>a+r.d/r.t,0)/results.length;
+  if(m>0.04) return '느긋파 🐢 — 머릿속 시계가 실제보다 느리게 가는 편';
+  if(m<-0.04) return '성급파 🐇 — 머릿속 시계가 실제보다 빨리 가는 편';
+  return '균형파 ⚖️ — 빠르지도 느리지도 않게';
+}
+let lastScore=0,lastTitle=null;
+function finish(){
+  state='done'; show('result');
+  const sc=computeScore(); lastScore=sc;
+  const T=TITLES.find(x=>sc>=x[0]); lastTitle=T;
+  $('#rtitle').textContent=T[1]; $('#rdesc').innerHTML=T[2]+'<br>'+tendency();
+  $('#tbl').innerHTML=results.map((r,i)=>`<tr><td>${i+1}R · 목표 ${fmt(r.t)}${ROUNDS[i].show?'':' 😈'}</td><td>${fmt(r.got)}</td><td style="color:${Math.abs(r.d)<.1?'var(--good)':Math.abs(r.d)<.4?'var(--acc)':'var(--bad)'}">${r.d>=0?'+':'−'}${Math.abs(r.d).toFixed(2)}</td></tr>`).join('');
+  let vs='';
+  if(rival!==null){ const g=sc-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
+  if(best!==null && sc>best) vs+=(vs?'<br>':'')+`🎉 내 최고 기록 갱신! (이전 ${best.toFixed(1)})`;
+  else if(best!==null) vs+=(vs?'<br>':'')+`내 최고 기록 ${best.toFixed(1)}점`;
+  $('#vs').innerHTML=vs;
+  if(best===null||sc>best){ best=sc; try{localStorage.setItem('hsw_best',String(sc));}catch(e){} }
+  // count-up score
+  const s=performance.now(); const el=$('#score');
+  (function up(){ const k=Math.min(1,(performance.now()-s)/900); el.textContent=(sc*(1-Math.pow(1-k,3))).toFixed(1); if(k<1) requestAnimationFrame(up); })();
+  setTimeout(()=>{ if(sc>=85) chord([523,659,784,1047,1319],.08); else if(sc>=60) chord([523,659,784],.09); else chord([392,330,262],.12,'sawtooth'); },300);
+}
+
+/* ---------- share ---------- */
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+function baseUrl(){ return location.origin+location.pathname; }
+function drawCard(){
+  const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#1a1c3a'); grd.addColorStop(1,'#0f1020'); g.fillStyle=grd; g.fillRect(0,0,W,H);
+  // clock face decoration
+  g.save(); g.translate(W-170,190); g.strokeStyle='#ffcc3333'; g.lineWidth=10; g.beginPath(); g.arc(0,0,120,0,Math.PI*2); g.stroke();
+  for(let i=0;i<12;i++){ g.rotate(Math.PI/6); g.beginPath(); g.moveTo(0,-100); g.lineTo(0,-112); g.stroke(); } g.restore();
+  const F='"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+  g.fillStyle='#ffcc33'; g.font=`700 44px ${F}`; g.textAlign='left'; g.fillText('인간 스톱워치 ⏱️',80,130);
+  g.fillStyle='#8d8fb3'; g.font=`500 36px ${F}`; g.fillText('숫자 없이 딱 맞춰 멈추기',80,190);
+  g.fillStyle='#ffcc33'; g.font=`900 220px ${F}`; g.fillText(lastScore.toFixed(1),70,450); const sw=g.measureText(lastScore.toFixed(1)).width;
+  g.fillStyle='#8d8fb3'; g.font=`700 56px ${F}`; g.fillText('점',70+sw+14,450);
+  g.fillStyle='#f4f4ff'; g.font=`900 72px ${F}`; g.fillText(lastTitle[1],80,570);
+  g.fillStyle='#cfd0ea'; g.font=`500 38px ${F}`; g.fillText(lastTitle[2],80,635);
+  // rows
+  let y=740;
+  results.forEach((r,i)=>{
+    g.fillStyle='#1b1d36'; roundRect(g,70,y-58,W-140,84,20); g.fill();
+    g.fillStyle='#8d8fb3'; g.font=`600 38px ${F}`; g.textAlign='left'; g.fillText(`${i+1}R  목표 ${fmt(r.t)}초${ROUNDS[i].show?'':' 😈'}`,100,y);
+    const ad=Math.abs(r.d); g.fillStyle= ad<.1?'#4ee6a0':ad<.4?'#ffcc33':'#ff6b8b'; g.font=`800 42px ${F}`; g.textAlign='right';
+    g.fillText(`${r.d>=0?'+':'−'}${ad.toFixed(2)}초`,W-100,y);
+    y+=100;
+  });
+  g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 38px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b',80,H-70);
+  return cv;
+}
+function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+$('#saveBtn').addEventListener('click',()=>{
+  const cv=drawCard();
+  cv.toBlob(async blob=>{
+    if(!blob){ toast('이미지 생성 실패 😢'); return; }
+    const file=new File([blob],'human-stopwatch.png',{type:'image/png'});
+    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'인간 스톱워치'}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='human-stopwatch.png'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('이미지를 저장했어 📸');
+  },'image/png');
+});
+$('#dareBtn').addEventListener('click',async()=>{
+  const url=baseUrl()+'?c='+lastScore.toFixed(1);
+  const text=`⏱️ 인간 스톱워치 ${lastScore.toFixed(1)}점 (${lastTitle[1]}) — 숫자 안 보고 나보다 정확할 수 있어?`;
+  try{ if(navigator.share){ await navigator.share({title:'인간 스톱워치 도전장',text,url}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text+'\n'+url); toast('도전장 링크 복사 완료! 붙여넣기 ㄱㄱ'); }
+  catch(e){ prompt('이 링크를 복사해서 보내줘',url); }
+});
+window.__hsw={ROUNDS,get results(){return results},computeScore};
+})();
+</script>
+</body>
+</html>

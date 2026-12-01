@@ -7,6 +7,9 @@
 <meta name="description" content="숫자가 1초 뒤에 사라진다. 머릿속 시계만으로 딱 맞춰 멈출 수 있을까?">
 <meta property="og:title" content="인간 스톱워치 ⏱️">
 <meta property="og:description" content="숫자가 사라진 뒤 정확히 멈추기. 너의 몸속 시계는 몇 점?">
+<meta property="og:image" content="https://perteacher.github.io/lab-b/human-stopwatch/og.jpg">
+<meta property="og:url" content="https://perteacher.github.io/lab-b/human-stopwatch/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1020">
 <style>
 :root{--bg:#0f1020;--fg:#f4f4ff;--dim:#8d8fb3;--acc:#ffcc33;--good:#4ee6a0;--bad:#ff6b8b;--card:#1b1d36}
@@ -68,6 +71,12 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 .foot a{color:#55587f}
 #result.themed .card{border:2px solid var(--theme);box-shadow:0 0 30px color-mix(in srgb,var(--theme) 25%,transparent)}
 #result.themed .score{color:var(--theme)}
+#breath{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 50%,#3a1026 0,#0f1020 75%);text-align:center}
+#breath.on{display:flex}
+#breath .bt{font-size:1rem;color:var(--bad);font-weight:800;letter-spacing:2px}
+#breath .bm{font-size:2rem;font-weight:900}
+#breath .bs{color:var(--dim);font-weight:700}
+#breath .bc{font-size:4rem;font-weight:900;color:var(--bad);font-variant-numeric:tabular-nums;min-height:4.6rem}
 .goal{margin-top:8px;font-weight:800;font-size:.95rem;color:var(--acc)}
 </style>
 </head>
@@ -114,6 +123,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
     <div class="foot">기록은 이 기기 안에만 저장돼요 · <a href="../">다른 실험 보기</a></div>
   </section>
 </div>
+<div id="breath"><div class="bt">FINAL ROUND</div><div class="bm">이번엔 숫자 <span style="color:var(--bad)">0초</span> 공개 😈</div><div class="bs">목표 6.00초 · 처음부터 끝까지 머릿속으로만</div><div class="bc" id="bc">3</div><div class="bs">숨 고르고…</div></div>
 <div id="toast"></div>
 <div id="flash"></div><canvas id="fx"></canvas>
 
@@ -223,13 +233,19 @@ function quip(ad,t){
 }
 function next(){
   round++;
-  if(round>=ROUNDS.length){ finish(); } else setupRound();
+  if(round>=ROUNDS.length){ finish(); return; }
+  if(!ROUNDS[round].show){ breathe(); } else setupRound();
+}
+function breathe(){
+  state='breath'; const b=$('#breath'), bc=$('#bc'); b.classList.add('on'); renderDots();
+  let n=3; bc.textContent=n; beep(220,.18,'triangle',.08);
+  const iv=setInterval(()=>{ n--; if(n>0){ bc.textContent=n; beep(220,.18,'triangle',.08); } else { clearInterval(iv); b.classList.remove('on'); setupRound(); lockUntil=performance.now()+300; } },800);
 }
 function onTap(ev){
   if(!$('#play').classList.contains('on')) return;
   ev.preventDefault();
   const now=performance.now();
-  if(state==='ready') startRun();
+  if(state==='ready'){ if(now>lockUntil) startRun(); }
   else if(state==='run'){ if(now-t0>250) stopRun(); }
   else if(state==='reveal' && now>lockUntil) next();
 }
@@ -335,7 +351,7 @@ function drawCard(){
     y+=94;
   });
   if(rival!==null){ const gp=lastScore-rival; g.textAlign='left'; g.fillStyle=gp>0?'#4ee6a0':gp<0?'#ff6b8b':'#ffcc33'; g.font=`800 40px ${F}`; g.fillText(gp>0?`⚔️ 친구 기록 ${rival.toFixed(1)}점 격파! 🏆`:gp<0?`⚔️ 친구 기록 ${rival.toFixed(1)}점에 ${(-gp).toFixed(1)}점 모자람`:'⚔️ 친구랑 완전 동점',80,H-150); }
-  g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 38px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b',80,H-70);
+  g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 30px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b/human-stopwatch',80,H-70);
   return cv;
 }
 function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }

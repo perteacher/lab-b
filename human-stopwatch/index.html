@@ -27,6 +27,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .ghost{background:transparent;border:2px solid #3a3d66;color:var(--fg);border-radius:14px;padding:12px 16px;font-size:1rem;font-weight:700;cursor:pointer;flex:1}
 .demo{font-variant-numeric:tabular-nums;font-size:3.6rem;font-weight:900;color:var(--acc);height:4.4rem}
 .challenge{background:#2a1f45;border:2px dashed var(--acc);border-radius:14px;padding:10px 14px;font-weight:700;display:none}
+#muteBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;opacity:.8;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #3a3d66;background:rgba(27,29,54,.85);color:var(--fg);font-size:1.1rem;cursor:pointer;padding:0;line-height:1}
 /* play */
 #play{justify-content:space-between;padding:8px 0 24px;cursor:pointer}
 .top{width:100%;display:flex;justify-content:space-between;color:var(--dim);font-weight:700}
@@ -89,6 +90,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 </style>
 </head>
 <body>
+<button id="muteBtn" tabindex="-1" aria-label="소리 켜기/끄기">🔊</button>
 <div id="app">
   <!-- INTRO -->
   <section id="intro" class="screen on">
@@ -148,19 +150,25 @@ const ROUNDS = [
 ];
 const $ = s => document.querySelector(s);
 const screens = ['intro','play','result'];
-function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));}
+function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id)); const m=$('#muteBtn'); if(m) m.style.display= id==='result'?'none':''; }
 
 /* ---------- audio ---------- */
 let ac=null;
-function audio(){ if(!ac){ try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(ac&&ac.state==='suspended') ac.resume(); return ac; }
+let master=null, muted=false; try{ muted=localStorage.getItem('hsw_mute')==='1'; }catch(e){}
+function audio(){ if(!ac){ try{ac=new (window.AudioContext||window.webkitAudioContext)();
+  // 화음·연타가 겹쳐도 찢어지지 않게 마스터 볼륨 + 컴프레서
+  const comp=ac.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=6;
+  master=ac.createGain(); master.gain.value=.9; master.connect(comp).connect(ac.destination);
+  }catch(e){} } if(ac&&ac.state==='suspended') ac.resume(); return ac; }
 function beep(f=880,d=.08,type='sine',v=.15,when=0){
-  const a=audio(); if(!a) return;
+  if(muted) return; const a=audio(); if(!a||!master) return;
   const o=a.createOscillator(), g=a.createGain(); const t=a.currentTime+when;
   o.type=type; o.frequency.setValueAtTime(f,t);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);
+  o.connect(g).connect(master); o.start(t); o.stop(t+d+.02);
 }
 function chord(fs,step=.07,type='triangle'){ fs.forEach((f,i)=>beep(f,.25,type,.12,i*step)); }
+function setMute(m){ muted=m; $('#muteBtn').textContent=m?'🔇':'🔊'; try{localStorage.setItem('hsw_mute',m?'1':'0');}catch(e){} }
 function buzz(ms){ try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){} }
 
 /* ---------- challenge param ---------- */
@@ -218,12 +226,14 @@ function stopRun(){
   const R=ROUNDS[round]; const d=e-R.t; results.push({t:R.t,got:e,d});
   const c=$('#clock'); c.className='res'; $('#ring').className='ring';
   // count-up reveal
-  const dur=600, s=performance.now();
+  const dur=600, s=performance.now(); let lastTick=-1;
   const ad=Math.abs(d);
   // 오차 막대: 목표 ±20% 범위, 초록 구간은 ±0.03초(소름 구간)
   const span=R.t*0.2, bar=$('#bar'), me=$('#me'); bar.style.setProperty('--z',Math.max(1.5,0.03/span*50)+'%'); bar.classList.add('on');
   const pos=v=>Math.max(0,Math.min(100,50+(v-R.t)/span*50));
   const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v); me.style.left=pos(v)+'%';
+    // 공개 카운트업 틱: 목표에 가까워질수록 음이 올라가 '어디서 멈추지?' 긴장
+    const ti=Math.floor(k*9); if(k<1&&ti!==lastTick){ lastTick=ti; const near=1-Math.min(1,Math.abs(v-R.t)/R.t); beep(300+near*near*900,.03,'square',.035); }
     me.style.background= k<1?'var(--fg)': ad<.03?'var(--good)': ad<.1?'var(--good)': ad<.4?'var(--acc)':'var(--bad)';
     if(k<1) requestAnimationFrame(anim); else {
       const df=$('#diff');
@@ -281,6 +291,9 @@ document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){
 
 function begin(){ audio(); beep(880,.06); round=0; results=[]; usedQ=new Set(); show('play'); setupRound(); }
 $('#startBtn').addEventListener('click',begin);
+setMute(muted);
+$('#muteBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#muteBtn').addEventListener('click',e=>{ e.stopPropagation(); setMute(!muted); if(!muted) beep(880,.06); e.currentTarget.blur(); });
 $('#againBtn').addEventListener('click',begin);
 
 /* ---------- fx ---------- */

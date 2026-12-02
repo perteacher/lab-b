@@ -373,7 +373,15 @@ function drawCard(){
   results.forEach((r,i)=>{
     g.fillStyle='#1b1d36'; roundRect(g,70,y-58,W-140,84,20); g.fill();
     g.fillStyle='#8d8fb3'; g.font=`600 38px ${F}`; g.textAlign='left'; g.fillText(`${i+1}R  목표 ${fmt(r.t)}초${ROUNDS[i].show?'':' 😈'}`,100,y);
-    const ad=Math.abs(r.d); g.fillStyle= ad<.1?'#4ee6a0':ad<.4?'#ffcc33':'#ff6b8b'; g.font=`800 42px ${F}`; g.textAlign='right';
+    const ad=Math.abs(r.d), col= ad<.1?'#4ee6a0':ad<.4?'#ffcc33':'#ff6b8b';
+    // 미니 오차 막대: 가운데=목표, 양끝=±20%, 초록 띠=±0.03초
+    const bx0=495,bw=250,bc=bx0+bw/2,by0=y-16, span=r.t*.2;
+    g.fillStyle='#2c2f55'; roundRect(g,bx0,by0-5,bw,10,5); g.fill();
+    const gw=Math.max(6,.03/span*bw/2*2); g.fillStyle='#4ee6a055'; g.fillRect(bc-gw/2,by0-9,gw,18);
+    g.fillStyle='#8d8fb3'; g.fillRect(bc-1.5,by0-14,3,28);
+    const k=Math.max(-1,Math.min(1,r.d/span)); g.fillStyle=col; g.beginPath(); g.arc(bc+k*bw/2,by0,13,0,Math.PI*2); g.fill();
+    if(Math.abs(r.d/span)>1){ g.fillStyle=col; g.font=`800 26px ${F}`; g.textAlign='center'; g.fillText(k<0?'◀':'▶',bc+k*(bw/2+24),by0+9); }
+    g.fillStyle=col; g.font=`800 42px ${F}`; g.textAlign='right';
     g.fillText(`${r.d>=0?'+':'−'}${ad.toFixed(2)}초`,W-100,y);
     y+=94;
   });

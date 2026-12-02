@@ -52,7 +52,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .title{font-size:1.6rem;font-weight:900;margin-top:6px}
 .sub{color:var(--dim);margin-top:6px;font-size:.95rem}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
-td{padding:7px 4px;border-bottom:1px solid #2b2e52;font-size:.98rem}
+td{padding:5px 4px;border-bottom:1px solid #2b2e52;font-size:.98rem}
 td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:right}td:nth-child(3){text-align:right;font-weight:800}
 .row{display:flex;gap:10px;width:100%}
 .vs{font-weight:800;margin-top:10px;font-size:1.05rem}
@@ -78,6 +78,14 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 #breath .bs{color:var(--dim);font-weight:700}
 #breath .bc{font-size:4rem;font-weight:900;color:var(--bad);font-variant-numeric:tabular-nums;min-height:4.6rem}
 .goal{margin-top:8px;font-weight:800;font-size:.95rem;color:var(--acc)}
+.bar{position:relative;width:min(300px,86vw);height:34px;margin:6px auto 2px;opacity:0;transition:opacity .25s}
+.bar.on{opacity:1}
+.bar .trk{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff6b8b55,#ffcc3355 35%,#4ee6a066 50%,#ffcc3355 65%,#ff6b8b55)}
+.bar .zone{position:absolute;top:8px;height:18px;left:calc(50% - var(--z));width:calc(var(--z) * 2);background:#4ee6a055;border-radius:4px}
+.bar .tg{position:absolute;left:50%;top:4px;width:2px;height:26px;margin-left:-1px;background:var(--fg)}
+.bar .me{position:absolute;top:7px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px #0f1020,0 0 12px var(--acc);left:0}
+.bar .lb{position:absolute;top:-6px;font-size:.7rem;color:var(--dim);font-weight:700}
+.bar .lb.l{left:0}.bar .lb.r{right:0}.bar .lb.c{left:50%;transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -99,6 +107,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
     <div class="target">목표<b id="tgt">3.00초</b></div>
     <div class="ring" id="ring"><div id="clock">0.00</div></div>
     <div>
+      <div class="bar" id="bar"><span class="lb l">🐇 빠름</span><span class="lb c">목표</span><span class="lb r">느림 🐢</span><div class="trk"></div><div class="zone"></div><div class="tg"></div><div class="me" id="me"></div></div>
       <div class="hint" id="hint">탭해서 시작</div>
       <div id="diff"></div>
       <div class="blind" id="blind"></div>
@@ -186,7 +195,7 @@ function setupRound(){
   const c=$('#clock'); c.className=''; c.textContent=R.show? '0.00' : '?.??';
   $('#ring').className=R.show?'ring':'ring evil'; $('#play').classList.toggle('evilbg',!R.show);
   $('#hint').textContent=R.show?'탭해서 시작 👆':'각오됐으면 탭 👆';
-  if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color='';
+  if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color=''; $('#bar').classList.remove('on');
   $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
 }
 function startRun(){
@@ -211,7 +220,11 @@ function stopRun(){
   // count-up reveal
   const dur=600, s=performance.now();
   const ad=Math.abs(d);
-  const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v);
+  // 오차 막대: 목표 ±20% 범위, 초록 구간은 ±0.03초(소름 구간)
+  const span=R.t*0.2, bar=$('#bar'), me=$('#me'); bar.style.setProperty('--z',Math.max(1.5,0.03/span*50)+'%'); bar.classList.add('on');
+  const pos=v=>Math.max(0,Math.min(100,50+(v-R.t)/span*50));
+  const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v); me.style.left=pos(v)+'%';
+    me.style.background= k<1?'var(--fg)': ad<.03?'var(--good)': ad<.1?'var(--good)': ad<.4?'var(--acc)':'var(--bad)';
     if(k<1) requestAnimationFrame(anim); else {
       const df=$('#diff');
       df.classList.remove('pop','shake'); void df.offsetWidth;

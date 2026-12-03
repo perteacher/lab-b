@@ -46,6 +46,9 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .hint{font-weight:800;font-size:1.2rem;min-height:1.6rem}
 #diff{font-weight:900;font-size:1.4rem;min-height:1.9rem}
 .blind{color:var(--bad);font-weight:800;font-size:.95rem;min-height:1.2rem}
+.gh{color:var(--dim);font-weight:700;font-size:.85rem;min-height:1.1rem;opacity:.9}
+.bar .ghost{position:absolute;top:9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px dashed #c9c9ffaa;background:transparent;display:none}
+.bar .ghost.on{display:block}
 /* result */
 #result{justify-content:flex-start;padding-top:10px}
 .card{background:var(--card);border-radius:20px;padding:18px;width:100%}
@@ -116,9 +119,10 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
     <div class="target">목표<b id="tgt">3.00초</b></div>
     <div class="ring" id="ring"><div id="clock">0.00</div></div>
     <div>
-      <div class="bar" id="bar"><span class="lb l">🐇 빠름</span><span class="lb c">목표</span><span class="lb r">느림 🐢</span><div class="trk"></div><div class="zone"></div><div class="tg"></div><div class="me" id="me"></div></div>
+      <div class="bar" id="bar"><span class="lb l">🐇 빠름</span><span class="lb c">목표</span><span class="lb r">느림 🐢</span><div class="trk"></div><div class="zone"></div><div class="tg"></div><div class="ghost" id="ghost"></div><div class="me" id="me"></div></div>
       <div class="hint" id="hint">탭해서 시작</div>
       <div id="diff"></div>
+      <div class="gh" id="gh"></div>
       <div class="blind" id="blind"></div>
     </div>
   </section>
@@ -202,6 +206,9 @@ let demoStart=performance.now();
 
 /* ---------- game ---------- */
 let round=0, state='idle', t0=0, raf=0, results=[], lockUntil=0;
+// 👻 지난 판 유령: 직전 판 기록과 라운드별로 겨루기 (기기 안 localStorage에만 저장)
+let prevRun=null, ghostRun=null; try{ const j=JSON.parse(localStorage.getItem('hsw_last')||'null'); if(j&&Array.isArray(j.r)) prevRun=j; }catch(e){}
+function ghostFor(i){ if(!ghostRun) return null; const g=ghostRun.r[i]; return (g && Math.abs(g.t-ROUNDS[i].t)<1e-6)? g : null; }
 function fmt(s){ return s.toFixed(2); }
 function renderDots(){ $('#dots').innerHTML=ROUNDS.map((_,i)=>`<i class="${i<round?'done':i===round?'cur':''}"></i>`).join(''); }
 function setupRound(){
@@ -211,7 +218,8 @@ function setupRound(){
   const c=$('#clock'); c.className=''; c.textContent=R.show? '0.00' : '?.??';
   $('#ring').className=R.show?'ring':'ring evil'; $('#play').classList.toggle('evilbg',!R.show);
   $('#hint').textContent=R.show?'탭해서 시작 👆':'각오됐으면 탭 👆';
-  if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color=''; $('#bar').classList.remove('on');
+  if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color=''; $('#bar').classList.remove('on'); $('#ghost').classList.remove('on');
+  { const g=ghostFor(round); $('#gh').textContent= g? `👻 지난 판: ${fmt(g.got)}초 (${g.d>=0?'+':'−'}${Math.abs(g.d).toFixed(2)})` : ''; }
   $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
 }
 function startRun(){
@@ -239,6 +247,7 @@ function stopRun(){
   // 오차 막대: 목표 ±20% 범위, 초록 구간은 ±0.03초(소름 구간)
   const span=R.t*0.2, bar=$('#bar'), me=$('#me'); bar.style.setProperty('--z',Math.max(1.5,0.03/span*50)+'%'); bar.classList.add('on');
   const pos=v=>Math.max(0,Math.min(100,50+(v-R.t)/span*50));
+  const G=ghostFor(round); if(G){ const gd=$('#ghost'); gd.style.left=pos(G.got)+'%'; gd.classList.add('on'); }
   const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v); me.style.left=pos(v)+'%';
     // 공개 카운트업 틱: 목표에 가까워질수록 음이 올라가 '어디서 멈추지?' 긴장
     const ti=Math.floor(k*9); if(k<1&&ti!==lastTick){ lastTick=ti; const near=1-Math.min(1,Math.abs(v-R.t)/R.t); beep(300+near*near*900,.03,'square',.035); }
@@ -252,6 +261,7 @@ function stopRun(){
         df.style.color= ad<.1?'var(--good)': ad<.4?'var(--acc)':'var(--bad)';
         if(ad<.1){ chord([659,880,1047]); buzz(40); df.classList.add('pop');} else if(ad<.4){ beep(587,.15,'triangle',.12); } else { beep(196,.25,'sawtooth',.07); buzz(120); df.classList.add('shake');} }
       $('#hint').textContent= quip(ad, R.t, d);
+      if(G){ const gad=Math.abs(G.d), dd=gad-ad; $('#gh').textContent= Math.abs(dd)<0.005? '👻 지난 판이랑 똑같다?!' : dd>0? `👻 지난 판보다 ${dd.toFixed(2)}초 더 정확 ⬆` : `👻 지난 판의 나한테 ${(-dd).toFixed(2)}초 졌다 ⬇`; }
       setTimeout(()=>{ if(state==='reveal') $('#blind').textContent = round<ROUNDS.length-1? '탭해서 다음 라운드 ▶':'탭해서 결과 보기 ▶'; },500);
     } };
   anim();
@@ -297,7 +307,7 @@ function onTap(ev){
 $('#play').addEventListener('pointerdown',onTap);
 document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ if($('#play').classList.contains('on')){ e.preventDefault(); onTap(e);} else if($('#intro').classList.contains('on')&&!e.repeat){e.preventDefault();begin();} } });
 
-function begin(){ audio(); beep(880,.06); round=0; results=[]; usedQ=new Set(); show('play'); setupRound(); }
+function begin(){ audio(); beep(880,.06); round=0; results=[]; usedQ=new Set(); ghostRun=prevRun; show('play'); setupRound(); }
 $('#startBtn').addEventListener('click',begin);
 setMute(muted);
 $('#muteBtn').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -359,7 +369,9 @@ function finish(){
   if(rival!==null){ const g=sc-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
   if(best!==null && sc>best) vs+=(vs?'<br>':'')+`🎉 내 최고 기록 갱신! (이전 ${best.toFixed(1)})`;
   else if(best!==null) vs+=(vs?'<br>':'')+`내 최고 기록 ${best.toFixed(1)}점`;
+  if(ghostRun && typeof ghostRun.s==='number'){ const gg=sc-ghostRun.s; vs+=(vs?'<br>':'')+(Math.abs(gg)<0.05? '👻 지난 판이랑 동점' : gg>0? `👻 지난 판보다 +${gg.toFixed(1)}점` : `👻 지난 판보다 −${(-gg).toFixed(1)}점`); }
   $('#vs').innerHTML=vs;
+  prevRun={s:sc,r:results.map(r=>({t:r.t,got:r.got,d:r.d}))}; try{localStorage.setItem('hsw_last',JSON.stringify(prevRun));}catch(e){}
   if(best===null||sc>best){ best=sc; try{localStorage.setItem('hsw_best',String(sc));}catch(e){} }
   // count-up score
   const s=performance.now(); const el=$('#score');

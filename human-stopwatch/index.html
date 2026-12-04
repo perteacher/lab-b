@@ -27,6 +27,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .ghost{background:transparent;border:2px solid #3a3d66;color:var(--fg);border-radius:14px;padding:12px 16px;font-size:1rem;font-weight:700;cursor:pointer;flex:1}
 .demo{font-variant-numeric:tabular-nums;font-size:3.6rem;font-weight:900;color:var(--acc);height:4.4rem}
 .challenge{background:#2a1f45;border:2px dashed var(--acc);border-radius:14px;padding:10px 14px;font-weight:700;display:none}
+#hubLink{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:50;color:#8a8db8;font-size:.82rem;font-weight:700;text-decoration:none;padding:6px 10px;border:1.5px solid #3a3d66;border-radius:999px;background:rgba(27,29,54,.7)}
 #muteBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;opacity:.8;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #3a3d66;background:rgba(27,29,54,.85);color:var(--fg);font-size:1.1rem;cursor:pointer;padding:0;line-height:1}
 /* play */
 #play{justify-content:space-between;padding:8px 0 24px;cursor:pointer}
@@ -84,6 +85,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .shake{animation:shake .35s}
 .foot a{color:#55587f}
+.pckey{margin-top:0}@media (hover:none),(pointer:coarse){.pckey{display:none}}
 #result.themed .card{border:2px solid var(--theme);box-shadow:0 0 30px color-mix(in srgb,var(--theme) 25%,transparent)}
 #result.themed .score{color:var(--theme)}
 #breath{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 50%,#3a1026 0,#0f1020 75%);text-align:center}
@@ -104,6 +106,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 </style>
 </head>
 <body>
+<a id="hubLink" href="../">← 실험실</a>
 <button id="muteBtn" tabindex="-1" aria-label="소리 켜기/끄기">🔊</button>
 <div id="app">
   <!-- INTRO -->
@@ -147,6 +150,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
       <button class="ghost" id="dareBtn">⚔️ 도전장 보내기</button>
     </div>
     <button class="big-btn" id="againBtn">한 번 더!</button>
+    <div class="foot pckey">⌨️ 스페이스바로 바로 재도전</div>
     <div class="foot">기록은 이 기기 안에만 저장돼요 · <a href="../">다른 실험 보기</a></div>
   </section>
 </div>
@@ -166,7 +170,7 @@ const ROUNDS = [
 ];
 const $ = s => document.querySelector(s);
 const screens = ['intro','play','result'];
-function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id)); const m=$('#muteBtn'); if(m) m.style.display= id==='result'?'none':''; }
+function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id)); const m=$('#muteBtn'); if(m) m.style.display= id==='result'?'none':''; const h=$('#hubLink'); if(h) h.style.display= id==='intro'?'':'none'; }
 
 /* ---------- audio ---------- */
 let ac=null;
@@ -309,7 +313,8 @@ function onTap(ev){
   else if(state==='reveal' && now>lockUntil) next();
 }
 $('#play').addEventListener('pointerdown',onTap);
-document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ if($('#play').classList.contains('on')){ e.preventDefault(); onTap(e);} else if($('#intro').classList.contains('on')&&!e.repeat){e.preventDefault();begin();} } });
+let resultAt=0;
+document.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ if($('#result').classList.contains('on')&&!$('#saveOv').classList.contains('on')&&!e.repeat&&performance.now()-resultAt>1200&&!(document.activeElement&&document.activeElement.tagName==='BUTTON'&&document.activeElement.id!=='againBtn')){ e.preventDefault(); begin(); return; } if($('#play').classList.contains('on')){ e.preventDefault(); onTap(e);} else if($('#intro').classList.contains('on')&&!e.repeat){e.preventDefault();begin();} } });
 
 function begin(){ audio(); beep(880,.06); round=0; results=[]; usedQ=new Set(); ghostRun=prevRun; show('play'); setupRound(); }
 $('#startBtn').addEventListener('click',begin);
@@ -369,7 +374,7 @@ function highlight(){
 }
 let lastScore=0,lastTitle=null;
 function finish(){
-  state='done'; show('result');
+  state='done'; show('result'); resultAt=performance.now();
   const sc=computeScore(); lastScore=sc;
   const T=TITLES.find(x=>sc>=x[0]); lastTitle=T;
   $('#rtitle').textContent=T[1]; $('#rdesc').innerHTML=T[2]+'<br>'+tendency();

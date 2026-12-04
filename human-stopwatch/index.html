@@ -238,6 +238,7 @@ function startRun(){
   const loop=()=>{
     if(state!=='run') return;
     const e=(performance.now()-t0)/1000; const c=$('#clock');
+    if(e>R.t*2+2){ voidRound('⏰ 시간 초과! 졸았어? 😴 다시 탭 👆'); return; }
     if(e<R.show){ c.textContent=fmt(e); }
     else if(!hidden){ hidden=true; c.textContent='?.??'; if(R.show) c.className='hide'; }
     raf=requestAnimationFrame(loop);
@@ -245,6 +246,12 @@ function startRun(){
   if(!R.show){ $('#clock').className='hide'; }
   loop();
 }
+// 라운드 무효(앱 전환·알림으로 화면을 벗어남 / 탭을 잊음): 점수에 안 넣고 같은 라운드 다시
+function voidRound(msg){
+  if(state!=='run') return; cancelAnimationFrame(raf); setupRound(); lockUntil=performance.now()+700;
+  $('#hint').textContent=msg; beep(330,.12,'triangle',.08); buzz(60);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) voidRound('📵 화면 벗어나서 무효! 다시 탭 👆'); });
 function stopRun(){
   const e=(performance.now()-t0)/1000; cancelAnimationFrame(raf); state='reveal'; lockUntil=performance.now()+900;
   const R=ROUNDS[round]; const d=e-R.t; results.push({t:R.t,got:e,d});

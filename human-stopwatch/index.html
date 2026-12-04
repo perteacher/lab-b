@@ -360,6 +360,13 @@ function tendency(short){
   if(m<-0.04) return short?'성급파 🐇':'성급파 🐇 — 머릿속 시계가 실제보다 빨리 가는 편';
   return short?'균형파 ⚖️':'균형파 ⚖️ — 빠르지도 느리지도 않게';
 }
+// 이번 판 하이라이트: 소름 구간(±0.03초) 횟수 + 가장 정확했던 라운드
+function highlight(){
+  let bi=0; results.forEach((r,i)=>{ if(Math.abs(r.d)<Math.abs(results[bi].d)) bi=i; });
+  const r=results[bi], n=results.filter(x=>Math.abs(x.d)<0.03).length, ds=(r.d>=0?'+':'−')+Math.abs(r.d).toFixed(2)+'초';
+  const best=`${bi+1}R ${fmt(r.t)}초 ${ds}`;
+  return {n, chip: n? `🔥 소름 ${n}번` : `🎯 베스트 ${best}`, line: n? `🔥 소름 구간(±0.03초) ${n}번 · 베스트 ${best}` : `🎯 베스트 라운드 ${best} · 소름 구간 0번`};
+}
 let lastScore=0,lastTitle=null;
 function finish(){
   state='done'; show('result');
@@ -369,7 +376,8 @@ function finish(){
   document.documentElement.style.setProperty('--theme',T[3]); $('#result').classList.add('themed');
   const ng=nextGoal(sc); $('#goal').textContent= ng? `다음 칭호 「${ng.name}」까지 ${Math.max(.1,ng.need).toFixed(1)}점!` : '👑 최고 칭호 달성. 이제 친구들을 괴롭힐 차례';
   $('#tbl').innerHTML=results.map((r,i)=>`<tr><td>${i+1}R · 목표 ${fmt(r.t)}${ROUNDS[i].show?'':' 😈'}</td><td>${fmt(r.got)}</td><td style="color:${Math.abs(r.d)<.1?'var(--good)':Math.abs(r.d)<.4?'var(--acc)':'var(--bad)'}">${r.d>=0?'+':'−'}${Math.abs(r.d).toFixed(2)}</td></tr>`).join('');
-  let vs='', chips=[];
+  let vs='', chips=[]; const HL=highlight();
+  chips.push(`<span class="${HL.n?'up':''}">${HL.chip}</span>`);
   if(rival!==null){ const g=sc-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
   if(best!==null && sc>best) chips.push(`<span class="up">🎉 최고 기록 갱신 (이전 ${best.toFixed(1)})</span>`);
   else if(best!==null) chips.push(`<span>🏅 내 최고 ${best.toFixed(1)}</span>`);
@@ -423,8 +431,9 @@ function drawCard(){
     g.fillText(`${r.d>=0?'+':'−'}${ad.toFixed(2)}초`,W-100,y);
     y+=94;
   });
-  if(rival!==null){ const gp=lastScore-rival; g.textAlign='left'; g.fillStyle=gp>0?'#4ee6a0':gp<0?'#ff6b8b':'#ffcc33'; g.font=`800 40px ${F}`; g.fillText(gp>0?`⚔️ 친구 기록 ${rival.toFixed(1)}점 격파! 🏆`:gp<0?`⚔️ 친구 기록 ${rival.toFixed(1)}점에 ${(-gp).toFixed(1)}점 모자람`:'⚔️ 친구랑 완전 동점',80,H-150); }
-  g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 30px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b/human-stopwatch',80,H-70);
+  { const HL=highlight(); g.textAlign='left'; g.fillStyle=HL.n?'#4ee6a0':'#cfd0ea'; g.font=`800 36px ${F}`; g.fillText(HL.line,80,1178); }
+  if(rival!==null){ const gp=lastScore-rival; g.textAlign='left'; g.fillStyle=gp>0?'#4ee6a0':gp<0?'#ff6b8b':'#ffcc33'; g.font=`800 40px ${F}`; g.fillText(gp>0?`⚔️ 친구 기록 ${rival.toFixed(1)}점 격파! 🏆`:gp<0?`⚔️ 친구 기록 ${rival.toFixed(1)}점에 ${(-gp).toFixed(1)}점 모자람`:'⚔️ 친구랑 완전 동점',80,H-118); }
+  g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 30px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b/human-stopwatch',80,H-56);
   return cv;
 }
 function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }

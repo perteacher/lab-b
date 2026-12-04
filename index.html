@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lab-b — 매주 하나씩 생기는 이상한 웹앱</title>
 <meta name="theme-color" content="#111">
+<meta name="description" content="AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실. 로그인·광고 없음.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="lab-b 🧪 매주 하나씩 생기는 이상한 웹앱">
+<meta property="og:description" content="이번 주: ⏱️ 인간 스톱워치 — 숫자가 사라진 뒤 정확히 멈추기. 너의 몸속 시계는 몇 점?">
+<meta property="og:image" content="https://perteacher.github.io/lab-b/human-stopwatch/og.jpg">
+<meta property="og:url" content="https://perteacher.github.io/lab-b/">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#111;color:#eee;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
@@ -18,6 +25,10 @@ a.card.new{border-color:#ffcc33}
 .tag.old{background:#333;color:#bbb}
 .card h2{margin:0 0 6px;font-size:1.3rem}
 .card p{margin:0;color:#b5b5c5;line-height:1.5}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#262633;color:#cfcfe0}
+.chip.me{background:#2c3a1e;color:#c8f08a}
+.go{margin-top:12px;font-weight:800;color:#ffcc33}
 .soon{color:#666;border:2px dashed #2a2a36;border-radius:18px;padding:18px;text-align:center}
 footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
 </style>
@@ -32,11 +43,16 @@ footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
     <span class="tag">1주차 · NEW</span>
     <h2>⏱️ 인간 스톱워치</h2>
     <p>숫자는 1초만 보여. 그다음은 머릿속 시계로 딱 맞춰 멈추기. 너의 몸속 시계는 몇 점?</p>
+    <div class="meta"><span class="chip">👆 탭만</span><span class="chip">⏳ 1분</span><span class="chip">🔇 소리 없이도 OK</span><span class="chip me" id="hswBest" hidden></span></div>
+    <div class="go">바로 해보기 →</div>
   </a>
 
   <div class="soon">2주차 앱은 12월 8일에 등장 🔒</div>
 
   <footer>로그인·광고·추적 없음. 기록은 각자 기기 안에만 저장돼요.<br>by perteacher × Claude</footer>
 </main>
+<script>
+try{var b=parseFloat(localStorage.getItem('hsw_best'));if(b>0){var e=document.getElementById('hswBest');e.textContent='🏅 내 최고 '+b.toFixed(1)+'점';e.hidden=false}}catch(_){}
+</script>
 </body>
 </html>

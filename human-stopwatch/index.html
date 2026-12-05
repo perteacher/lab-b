@@ -50,6 +50,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .gh{color:var(--dim);font-weight:700;font-size:.85rem;min-height:1.1rem;opacity:.9}
 .bar .ghost{position:absolute;top:9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px dashed #c9c9ffaa;background:transparent;display:none}
 .bar .ghost.on{display:block}
+.bar .ghost.fr{border-color:#ff9a4dee}
 /* result */
 #result{justify-content:flex-start;padding-top:10px}
 .card{background:var(--card);border-radius:20px;padding:18px;width:100%}
@@ -252,7 +253,12 @@ function buzz(ms){ try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){} }
 const params=new URLSearchParams(location.search);
 let rival=parseFloat(params.get('c'));
 if(!(rival>=0&&rival<=100)) rival=null;
-if(rival!==null){ const c=$('#chal'); c.style.display='block'; c.innerHTML=`⚔️ 친구가 도전장을 보냈어!<br><span style="font-size:1.6rem;color:var(--acc)">${rival.toFixed(1)}점</span><br>숫자 안 보고 이 기록 넘을 수 있어?`; $('#startBtn').textContent='도전 받아들이기 🔥'; }
+// 친구 유령: 도전장 링크의 g=라운드별 기록(1/100초, '-'로 구분) → 라운드마다 친구 기록과 맞대결
+let friendRun=null;
+if(rival!==null){ const gs=(params.get('g')||'').split('-').map(x=>parseInt(x,10));
+  if(gs.length===ROUNDS.length && gs.every((v,i)=>v>0 && v<=Math.round((ROUNDS[i].t*2+2)*100))){ friendRun={r:gs.map((v,i)=>({t:ROUNDS[i].t,got:v/100,d:v/100-ROUNDS[i].t}))}; } }
+const r1=x=>Math.round(x*10)/10; // 화면에 보이는 0.1점 단위로 승패 비교
+if(rival!==null){ const c=$('#chal'); c.style.display='block'; c.innerHTML=`⚔️ 친구가 도전장을 보냈어!<br><span style="font-size:1.6rem;color:var(--acc)">${rival.toFixed(1)}점</span><br>숫자 안 보고 이 기록 넘을 수 있어?${friendRun?'<br><span style="font-size:.85rem;opacity:.85">👻 라운드마다 친구 기록이 유령으로 따라와</span>':''}`; $('#startBtn').textContent='도전 받아들이기 🔥'; }
 let best=null; try{ best=parseFloat(localStorage.getItem('hsw_best')); if(isNaN(best)) best=null; }catch(e){}
 function showIntroBest(){ const el=$('#introBest'); if(best!==null&&rival===null){ el.style.display='block'; el.textContent=`🏅 내 최고 ${best.toFixed(1)}점 — 오늘은 깰 수 있을까?`; } }
 showIntroBest();
@@ -273,7 +279,7 @@ let demoStart=performance.now();
 let round=0, state='idle', t0=0, raf=0, results=[], lockUntil=0;
 // 👻 지난 판 유령: 직전 판 기록과 라운드별로 겨루기 (기기 안 localStorage에만 저장)
 let prevRun=null, ghostRun=null; try{ const j=JSON.parse(localStorage.getItem('hsw_last')||'null'); if(j&&Array.isArray(j.r)) prevRun=j; }catch(e){}
-function ghostFor(i){ if(!ghostRun) return null; const g=ghostRun.r[i]; return (g && Math.abs(g.t-ROUNDS[i].t)<1e-6)? g : null; }
+function ghostFor(i){ const src=friendRun||ghostRun; if(!src) return null; const g=src.r[i]; return (g && Math.abs(g.t-ROUNDS[i].t)<1e-6)? g : null; }
 function fmt(s){ return s.toFixed(2); }
 function renderDots(){ $('#dots').innerHTML=ROUNDS.map((_,i)=>`<i class="${i<round?'done':i===round?'cur':''}"></i>`).join(''); }
 function setupRound(){
@@ -284,7 +290,7 @@ function setupRound(){
   $('#ring').className=R.show?'ring':'ring evil'; $('#play').classList.toggle('evilbg',!R.show);
   $('#hint').textContent=R.show?'탭해서 시작 👆':'각오됐으면 탭 👆';
   if(!R.show){ beep(110,.6,'sawtooth',.06); beep(104,.6,'sawtooth',.05,.05); buzz([60,60,60]); } $('#diff').textContent=''; $('#diff').style.color=''; $('#bar').classList.remove('on'); $('#ghost').classList.remove('on');
-  { const g=ghostFor(round); $('#gh').textContent= g? `👻 지난 판: ${fmt(g.got)}초 (${g.d>=0?'+':'−'}${Math.abs(g.d).toFixed(2)})` : ''; }
+  { const g=ghostFor(round); $('#gh').textContent= g? `${friendRun?'⚔️ 친구':'👻 지난 판'}: ${fmt(g.got)}초 (${g.d>=0?'+':'−'}${Math.abs(g.d).toFixed(2)})` : ''; }
   $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
 }
 function startRun(at){
@@ -319,7 +325,7 @@ function stopRun(at){
   // 오차 막대: 목표 ±20% 범위, 초록 구간은 ±0.03초(소름 구간)
   const span=R.t*0.2, bar=$('#bar'), me=$('#me'); bar.style.setProperty('--z',Math.max(1.5,0.03/span*50)+'%'); bar.classList.add('on');
   const pos=v=>Math.max(0,Math.min(100,50+(v-R.t)/span*50));
-  const G=ghostFor(round); if(G){ const gd=$('#ghost'); gd.style.left=pos(G.got)+'%'; gd.classList.add('on'); }
+  const G=ghostFor(round); if(G){ const gd=$('#ghost'); gd.style.left=pos(G.got)+'%'; gd.classList.toggle('fr',!!friendRun); gd.classList.add('on'); }
   const anim=()=>{ const k=Math.min(1,(performance.now()-s)/dur); const v=e*(1-Math.pow(1-k,3)); c.textContent=fmt(v); me.style.left=pos(v)+'%';
     // 공개 카운트업 틱: 목표에 가까워질수록 음이 올라가 '어디서 멈추지?' 긴장
     const ti=Math.floor(k*9); if(k<1&&ti!==lastTick){ lastTick=ti; const near=1-Math.min(1,Math.abs(v-R.t)/R.t); beep(300+near*near*900,.03,'square',.035); }
@@ -333,7 +339,7 @@ function stopRun(at){
         df.style.color= GCOL[grade(ad,R.t)];
         const gr=grade(ad,R.t); if(gr<=1){ chord([659,880,1047]); buzz(40); df.classList.add('pop');} else if(gr===2){ beep(587,.15,'triangle',.12); } else { beep(196,.25,'sawtooth',.07); buzz(120); df.classList.add('shake');} }
       $('#hint').textContent= quip(ad, R.t, d);
-      if(G){ const gad=Math.abs(G.d), dd=gad-ad; $('#gh').textContent= Math.abs(dd)<0.005? '👻 지난 판이랑 똑같다?!' : dd>0? `👻 지난 판보다 ${dd.toFixed(2)}초 더 정확 ⬆` : `👻 지난 판의 나한테 ${(-dd).toFixed(2)}초 졌다 ⬇`; }
+      if(G){ const gad=Math.abs(G.d), dd=gad-ad; $('#gh').textContent= friendRun? (Math.abs(dd)<0.005? '⚔️ 친구랑 이 라운드 무승부!' : dd>0? `⚔️ 친구보다 ${dd.toFixed(2)}초 더 정확 — 이 판 승리 🏆` : `⚔️ 친구한테 ${(-dd).toFixed(2)}초 졌다 😭`) : (Math.abs(dd)<0.005? '👻 지난 판이랑 똑같다?!' : dd>0? `👻 지난 판보다 ${dd.toFixed(2)}초 더 정확 ⬆` : `👻 지난 판의 나한테 ${(-dd).toFixed(2)}초 졌다 ⬇`); }
       setTimeout(()=>{ if(state==='reveal') $('#blind').textContent = round<ROUNDS.length-1? '탭해서 다음 라운드 ▶':'탭해서 결과 보기 ▶'; },500);
     } };
   anim();
@@ -442,7 +448,8 @@ function highlight(){
 // 등급은 목표 대비 비율 기준(10초에서 0.3초 빗나간 것과 3초에서 0.3초는 다르니까): 🔥 ±0.03초 · 🟩 3% 이내 · 🟨 10% 이내 · 🟥 그 밖
 function grade(ad,t){ return ad<0.03?0: ad/t<0.03?1: ad/t<0.10?2:3; }
 const GCOL=['var(--good)','var(--good)','var(--acc)','var(--bad)'];
-function emojiRow(){ return results.map(r=>['🔥','🟩','🟨','🟥'][grade(Math.abs(r.d),r.t)]).join('') + (rival!==null? (lastScore>rival?' 🏆':' 😭') : ''); }
+function roundWins(){ let w=0,l=0; results.forEach((r,i)=>{ const f=friendRun&&friendRun.r[i]; if(!f) return; const dd=Math.abs(f.d)-Math.abs(r.d); if(dd>=0.005) w++; else if(dd<=-0.005) l++; }); return {w,l}; }
+function emojiRow(){ return results.map(r=>['🔥','🟩','🟨','🟥'][grade(Math.abs(r.d),r.t)]).join('') + (rival!==null? (r1(lastScore)>rival?' 🏆':r1(lastScore)<rival?' 😭':' 🤝') : ''); }
 let lastScore=0,lastTitle=null;
 function finish(){
   state='done'; show('result'); resultAt=performance.now();
@@ -454,7 +461,8 @@ function finish(){
   $('#tbl').innerHTML=results.map((r,i)=>`<tr><td>${i+1}R · 목표 ${fmt(r.t)}${ROUNDS[i].show?'':' 😈'}</td><td>${fmt(r.got)}</td><td style="color:${GCOL[grade(Math.abs(r.d),r.t)]}">${r.d>=0?'+':'−'}${Math.abs(r.d).toFixed(2)}</td></tr>`).join('');
   let vs='', chips=[]; const HL=highlight();
   chips.push(`<span class="${HL.n?'up':''}">${HL.chip}</span>`);
-  if(rival!==null){ const g=sc-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
+  if(friendRun){ const fw=roundWins(); chips.push(`<span class="${fw.w>fw.l?'up':fw.w<fw.l?'dn':''}">⚔️ 라운드 대결 ${fw.w}:${fw.l}</span>`); }
+  if(rival!==null){ const g=r1(sc)-rival; vs= g>0? `⚔️ 친구(${rival.toFixed(1)})를 ${g.toFixed(1)}점 차로 이겼다! 🏆` : g<0? `⚔️ 친구(${rival.toFixed(1)})한테 ${(-g).toFixed(1)}점 차로 졌다… 😭` : '⚔️ 친구랑 완전 동점?!'; }
   if(best!==null && sc>best) chips.push(`<span class="up">🎉 최고 기록 갱신 (이전 ${best.toFixed(1)})</span>`);
   else if(best!==null) chips.push(`<span>🏅 내 최고 ${best.toFixed(1)}</span>`);
   if(ghostRun && typeof ghostRun.s==='number'){ const gg=sc-ghostRun.s; chips.push(Math.abs(gg)<0.05? '<span>👻 지난 판이랑 동점</span>' : gg>0? `<span class="up">👻 지난 판 +${gg.toFixed(1)}</span>` : `<span class="dn">👻 지난 판 −${(-gg).toFixed(1)}</span>`); }
@@ -465,8 +473,8 @@ function finish(){
   // count-up score
   const s=performance.now(); const el=$('#score');
   (function up(){ const k=Math.min(1,(performance.now()-s)/900); el.textContent=(sc*(1-Math.pow(1-k,3))).toFixed(1); if(k<1) requestAnimationFrame(up); })();
-  if(sc>=92 || (rival!==null&&sc>rival)) setTimeout(()=>confetti(120),500);
-  $('#dareBtn').textContent= rival!==null&&sc<rival? '🔁 복수전 신청' : '⚔️ 도전장 보내기';
+  if(sc>=92 || (rival!==null&&r1(sc)>rival)) setTimeout(()=>confetti(120),500);
+  $('#dareBtn').textContent= rival!==null&&r1(sc)<rival? '🔁 복수전 신청' : '⚔️ 도전장 보내기';
   setTimeout(()=>{ if(sc>=85) chord([523,659,784,1047,1319],.08); else if(sc>=60) chord([523,659,784],.09); else chord([392,330,262],.12,'sawtooth'); },300);
 }
 
@@ -508,7 +516,7 @@ function drawCard(){
     y+=94;
   });
   { const HL=highlight(); g.textAlign='left'; g.fillStyle=HL.n?'#4ee6a0':'#cfd0ea'; g.font=`800 36px ${F}`; g.fillText(HL.line,80,1178); }
-  if(rival!==null){ const gp=lastScore-rival; g.textAlign='left'; g.fillStyle=gp>0?'#4ee6a0':gp<0?'#ff6b8b':'#ffcc33'; g.font=`800 40px ${F}`; g.fillText(gp>0?`⚔️ 친구 기록 ${rival.toFixed(1)}점 격파! 🏆`:gp<0?`⚔️ 친구 기록 ${rival.toFixed(1)}점에 ${(-gp).toFixed(1)}점 모자람`:'⚔️ 친구랑 완전 동점',80,H-118); }
+  if(rival!==null){ const gp=r1(lastScore)-rival; g.textAlign='left'; g.fillStyle=gp>0?'#4ee6a0':gp<0?'#ff6b8b':'#ffcc33'; g.font=`800 40px ${F}`; g.fillText(gp>0?`⚔️ 친구 기록 ${rival.toFixed(1)}점 격파! 🏆`:gp<0?`⚔️ 친구 기록 ${rival.toFixed(1)}점에 ${(-gp).toFixed(1)}점 모자람`:'⚔️ 친구랑 완전 동점',80,H-118); }
   g.textAlign='left'; g.fillStyle='#f4f4ff'; g.font=`700 30px ${F}`; g.fillText('너는 몇 점? 👉 perteacher.github.io/lab-b/human-stopwatch',80,H-56);
   return cv;
 }
@@ -537,7 +545,7 @@ $('#saveBtn').addEventListener('click',()=>{
   },'image/png');
 });
 $('#dareBtn').addEventListener('click',async()=>{
-  const url=baseUrl()+'?c='+lastScore.toFixed(1);
+  const url=baseUrl()+'?c='+lastScore.toFixed(1)+'&g='+results.map(r=>Math.max(1,Math.round(r.got*100))).join('-');
   const text=`⏱️ 인간 스톱워치 ${lastScore.toFixed(1)}점 (${lastTitle[1]})\n${emojiRow()}\n숫자 안 보고 나보다 정확할 수 있어?`;
   try{ if(navigator.share){ await navigator.share({title:'인간 스톱워치 도전장',text,url}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(text+'\n'+url); toast('도전장 링크 복사 완료! 붙여넣기 ㄱㄱ'); }

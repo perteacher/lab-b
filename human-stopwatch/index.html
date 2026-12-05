@@ -30,7 +30,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 #hubLink{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:50;color:#8a8db8;font-size:.82rem;font-weight:700;text-decoration:none;padding:6px 10px;border:1.5px solid #3a3d66;border-radius:999px;background:rgba(27,29,54,.7)}
 #muteBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;opacity:.8;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #3a3d66;background:rgba(27,29,54,.85);color:var(--fg);font-size:1.1rem;cursor:pointer;padding:0;line-height:1}
 /* play */
-#play{justify-content:space-between;padding:8px 0 24px;cursor:pointer}
+#play{justify-content:space-between;padding:8px 0 24px;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
 .top{width:100%;display:flex;justify-content:space-between;color:var(--dim);font-weight:700}
 .dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#33365c;display:block}.dots i.done{background:var(--acc)}.dots i.cur{background:var(--fg)}
 .target{font-size:1.15rem;color:var(--dim)}
@@ -287,8 +287,8 @@ function setupRound(){
   { const g=ghostFor(round); $('#gh').textContent= g? `👻 지난 판: ${fmt(g.got)}초 (${g.d>=0?'+':'−'}${Math.abs(g.d).toFixed(2)})` : ''; }
   $('#blind').textContent=R.note? (R.show? '🍀 '+R.note : '😈 '+R.note) : '';
 }
-function startRun(){
-  const R=ROUNDS[round]; state='run'; t0=performance.now();
+function startRun(at){
+  const R=ROUNDS[round]; state='run'; t0=at||performance.now();
   $('#ring').className=R.show?'ring run':'ring evil run'; $('#hint').textContent='멈추고 싶을 때 탭!';
   beep(660,.07,'square',.08); buzz(20);
   let hidden=false;
@@ -309,8 +309,8 @@ function voidRound(msg){
   $('#hint').textContent=msg; beep(330,.12,'triangle',.08); buzz(60);
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) voidRound('📵 화면 벗어나서 무효! 다시 탭 👆'); });
-function stopRun(){
-  const e=(performance.now()-t0)/1000; cancelAnimationFrame(raf); state='reveal'; lockUntil=performance.now()+900;
+function stopRun(at){
+  const e=((at||performance.now())-t0)/1000; cancelAnimationFrame(raf); state='reveal'; lockUntil=performance.now()+900;
   const R=ROUNDS[round]; const d=e-R.t; results.push({t:R.t,got:e,d});
   const c=$('#clock'); c.className='res'; $('#ring').className='ring';
   // count-up reveal
@@ -372,8 +372,10 @@ function onTap(ev){
   if(!$('#play').classList.contains('on')) return;
   ev.preventDefault();
   const now=performance.now();
-  if(state==='ready'){ if(now>lockUntil) startRun(); }
-  else if(state==='run'){ if(now-t0>250) stopRun(); }
+  // 손가락이 닿은 순간(이벤트 시각) 기준으로 재기: 화면이 바쁠 때 처리 지연(수~수십 ms)이 기록에 섞이지 않게
+  const ts=(ev&&ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<100)?ev.timeStamp:now;
+  if(state==='ready'){ if(now>lockUntil) startRun(ts); }
+  else if(state==='run'){ if(ts-t0>250) stopRun(ts); }
   else if(state==='reveal' && now>lockUntil) next();
 }
 $('#play').addEventListener('pointerdown',onTap);

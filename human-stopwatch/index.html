@@ -28,6 +28,7 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .demo{font-variant-numeric:tabular-nums;font-size:3.6rem;font-weight:900;color:var(--acc);height:4.4rem}
 .challenge{background:#2a1f45;border:2px dashed var(--acc);border-radius:14px;padding:10px 14px;font-weight:700;display:none}
 #hubLink{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:50;color:#8a8db8;font-size:.82rem;font-weight:700;text-decoration:none;padding:6px 10px;border:1.5px solid #3a3d66;border-radius:999px;background:rgba(27,29,54,.7)}
+#intro .foot{padding:0 44px} /* 오른쪽 아래 음소거 버튼과 안 겹치게 */
 #muteBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;opacity:.8;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #3a3d66;background:rgba(27,29,54,.85);color:var(--fg);font-size:1.1rem;cursor:pointer;padding:0;line-height:1}
 /* play */
 #play{justify-content:space-between;padding:8px 0 24px;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
@@ -174,7 +175,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
     <div class="challenge" id="chal"></div>
     <button class="big-btn" id="startBtn">시작하기</button>
     <p class="goal" id="introBest" style="display:none"></p>
-    <p class="sub">5라운드 · 약 1분 · 마지막 판은 숫자가 아예 안 보여 😈</p>
+    <p class="sub foot">5라운드 · 약 1분 · 마지막 판은 숫자가 아예 안 보여 😈</p>
   </section>
 
   <!-- PLAY -->

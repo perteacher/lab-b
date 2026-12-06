@@ -402,17 +402,19 @@ $('#againBtn').addEventListener('click',begin);
 const fx=$('#fx'), fg=fx.getContext('2d'); let parts=[], fxOn=false;
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); // 움직임 줄이기 설정 존중
 function flash(){ const f=$('#flash'); f.style.transition='none'; f.style.opacity=RM?.15:.55; requestAnimationFrame(()=>{ f.style.transition='opacity .6s'; f.style.opacity=0; }); }
+let fxT=0;
 function confetti(n){
   if(RM) n=Math.ceil(n/5);
   const dpr=Math.min(2,window.devicePixelRatio||1); fx.width=innerWidth*dpr; fx.height=innerHeight*dpr; fx.style.width=innerWidth+'px'; fx.style.height=innerHeight+'px'; fg.setTransform(dpr,0,0,dpr,0,0);
   const cols=['#ffcc33','#4ee6a0','#ff6b8b','#7aa8ff','#f4f4ff'];
   for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=4+Math.random()*9; parts.push({x:innerWidth/2,y:innerHeight*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,w:5+Math.random()*6,c:cols[i%5],life:90+Math.random()*50}); }
-  if(!fxOn){ fxOn=true; requestAnimationFrame(fxLoop); }
+  if(!fxOn){ fxOn=true; fxT=0; requestAnimationFrame(fxLoop); }
 }
-function fxLoop(){
+function fxLoop(now){
+  const k=fxT? Math.min(3,Math.max(.25,(now-fxT)/16.67)) : 1; fxT=now; // 120Hz 화면에서도 같은 속도
   fg.clearRect(0,0,innerWidth,innerHeight);
-  parts=parts.filter(p=>p.life-->0);
-  parts.forEach(p=>{ p.vy+=.25; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.r+=.2; fg.save(); fg.translate(p.x,p.y); fg.rotate(p.r); fg.globalAlpha=Math.min(1,p.life/30); fg.fillStyle=p.c; fg.fillRect(-p.w/2,-p.w/4,p.w,p.w/2); fg.restore(); });
+  parts=parts.filter(p=>(p.life-=k)>0);
+  parts.forEach(p=>{ p.vy+=.25*k; p.vx*=Math.pow(.99,k); p.x+=p.vx*k; p.y+=p.vy*k; p.r+=.2*k; fg.save(); fg.translate(p.x,p.y); fg.rotate(p.r); fg.globalAlpha=Math.min(1,p.life/30); fg.fillStyle=p.c; fg.fillRect(-p.w/2,-p.w/4,p.w,p.w/2); fg.restore(); });
   if(parts.length) requestAnimationFrame(fxLoop); else { fxOn=false; fg.clearRect(0,0,innerWidth,innerHeight); }
 }
 

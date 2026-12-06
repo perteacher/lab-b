@@ -452,7 +452,7 @@ function highlight(){
   let bi=0; results.forEach((r,i)=>{ if(Math.abs(r.d)<Math.abs(results[bi].d)) bi=i; });
   const r=results[bi], n=results.filter(x=>Math.abs(x.d)<0.03).length, ds=(sg(r.d))+Math.abs(r.d).toFixed(2)+'초';
   const best=`${bi+1}R ${fmt(r.t)}초 ${ds}`;
-  return {n, chip: n? `🔥 소름 ${n}번` : `🎯 베스트 ${best}`, line: n? `🔥 소름 구간(±0.03초) ${n}번 · 베스트 ${best}` : `🎯 베스트 라운드 ${best} · 🔥 소름까지 ${Math.max(0.01,Math.abs(r.d)-0.03).toFixed(2)}초`};
+  return {n, chip: n? `🔥 소름 ${n}번` : `🎯 베스트 ${bi+1}R ${ds}`, line: n? `🔥 소름 구간(±0.03초) ${n}번 · 베스트 ${best}` : `🎯 베스트 라운드 ${best} · 🔥 소름까지 ${Math.max(0.01,Math.abs(r.d)-0.03).toFixed(2)}초`};
 }
 // 텍스트 공유용 라운드 이모지 줄(이미지가 막힌 카톡 안에서도 결과가 보이게)
 // 등급은 목표 대비 비율 기준(10초에서 0.3초 빗나간 것과 3초에서 0.3초는 다르니까): 🔥 ±0.03초 · 🟩 3% 이내 · 🟨 10% 이내 · 🟥 그 밖

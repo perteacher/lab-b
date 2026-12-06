@@ -57,12 +57,13 @@ p{margin:0;line-height:1.55;color:#cfd0ea}
 .card{background:var(--card);border-radius:20px;padding:18px;width:100%}
 .score{font-size:4rem;font-weight:900;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
 .title{font-size:1.6rem;font-weight:900;margin-top:6px}
-.sub{color:var(--dim);margin-top:6px;font-size:.95rem}
+.sub{color:var(--dim);margin-top:6px;font-size:.95rem;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 td{padding:5px 4px;border-bottom:1px solid #2b2e52;font-size:.98rem}
 td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:right}td:nth-child(3){text-align:right;font-weight:800}
 .row{display:flex;gap:10px;width:100%}
-.vs{font-weight:800;margin-top:10px;font-size:1.05rem}
+.vs{font-weight:800;margin-top:10px;font-size:1.05rem;word-break:keep-all;text-wrap:balance}
+.bal{display:block;text-wrap:balance}
 .vs .ch{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
 .vs .ch span{font-size:.82rem;font-weight:700;background:#ffffff12;border-radius:999px;padding:3px 9px}
 .vs .ch span.up{color:var(--good)}.vs .ch span.dn{color:var(--bad)}
@@ -462,7 +463,7 @@ function finish(){
   state='done'; show('result'); resultAt=performance.now();
   const sc=computeScore(); lastScore=sc;
   const T=TITLES.find(x=>sc>=x[0]); lastTitle=T;
-  $('#rtitle').textContent=T[1]; $('#rdesc').innerHTML=T[2]+'<br>'+tendency();
+  $('#rtitle').textContent=T[1]; $('#rdesc').innerHTML='<span class="bal">'+T[2]+'</span><span class="bal">'+tendency()+'</span>';
   document.documentElement.style.setProperty('--theme',T[3]); $('#result').classList.add('themed');
   const ng=nextGoal(sc); $('#goal').textContent= ng? `다음 칭호 「${ng.name}」까지 ${Math.max(.1,ng.need).toFixed(1)}점!` : '👑 최고 칭호 달성. 이제 친구들을 괴롭힐 차례';
   $('#tbl').innerHTML=results.map((r,i)=>`<tr><td>${i+1}R · 목표 ${fmt(r.t)}${ROUNDS[i].show?'':' 😈'}</td><td>${fmt(r.got)}</td><td style="color:${GCOL[grade(Math.abs(r.d),r.t)]}">${sg(r.d)}${Math.abs(r.d).toFixed(2)}</td></tr>`).join('');

@@ -86,6 +86,7 @@ td:nth-child(1){color:var(--dim);text-align:left}td:nth-child(2){text-align:righ
 .pop{animation:pop .45s ease-out}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .shake{animation:shake .35s}
+@media (prefers-reduced-motion:reduce){.ring.run,.pop,.shake{animation:none!important}}
 .foot a{color:#55587f}
 .pckey{margin-top:0}@media (hover:none),(pointer:coarse){.pckey{display:none}}
 #result.themed .card{border:2px solid var(--theme);box-shadow:0 0 30px color-mix(in srgb,var(--theme) 25%,transparent)}
@@ -399,8 +400,10 @@ $('#againBtn').addEventListener('click',begin);
 
 /* ---------- fx ---------- */
 const fx=$('#fx'), fg=fx.getContext('2d'); let parts=[], fxOn=false;
-function flash(){ const f=$('#flash'); f.style.transition='none'; f.style.opacity=.55; requestAnimationFrame(()=>{ f.style.transition='opacity .6s'; f.style.opacity=0; }); }
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); // 움직임 줄이기 설정 존중
+function flash(){ const f=$('#flash'); f.style.transition='none'; f.style.opacity=RM?.15:.55; requestAnimationFrame(()=>{ f.style.transition='opacity .6s'; f.style.opacity=0; }); }
 function confetti(n){
+  if(RM) n=Math.ceil(n/5);
   const dpr=Math.min(2,window.devicePixelRatio||1); fx.width=innerWidth*dpr; fx.height=innerHeight*dpr; fx.style.width=innerWidth+'px'; fx.style.height=innerHeight+'px'; fg.setTransform(dpr,0,0,dpr,0,0);
   const cols=['#ffcc33','#4ee6a0','#ff6b8b','#7aa8ff','#f4f4ff'];
   for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=4+Math.random()*9; parts.push({x:innerWidth/2,y:innerHeight*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,w:5+Math.random()*6,c:cols[i%5],life:90+Math.random()*50}); }

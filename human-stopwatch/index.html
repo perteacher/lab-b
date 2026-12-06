@@ -447,12 +447,12 @@ function tendency(short){
   if(m<-0.04) return short?'성급파 🐇':'성급파 🐇 — 머릿속 시계가 실제보다 빨리 가는 편';
   return short?'균형파 ⚖️':'균형파 ⚖️ — 빠르지도 느리지도 않게';
 }
-// 이번 판 하이라이트: 소름 구간(±0.03초) 횟수 + 가장 정확했던 라운드
+// 이번 판 하이라이트: 소름 구간(±0.03초) 횟수 + 가장 정확했던 라운드 (소름 0번이면 '소름까지 N초'로 다음 판 동기)
 function highlight(){
   let bi=0; results.forEach((r,i)=>{ if(Math.abs(r.d)<Math.abs(results[bi].d)) bi=i; });
   const r=results[bi], n=results.filter(x=>Math.abs(x.d)<0.03).length, ds=(sg(r.d))+Math.abs(r.d).toFixed(2)+'초';
   const best=`${bi+1}R ${fmt(r.t)}초 ${ds}`;
-  return {n, chip: n? `🔥 소름 ${n}번` : `🎯 베스트 ${best}`, line: n? `🔥 소름 구간(±0.03초) ${n}번 · 베스트 ${best}` : `🎯 베스트 라운드 ${best} · 소름 구간 0번`};
+  return {n, chip: n? `🔥 소름 ${n}번` : `🎯 베스트 ${best}`, line: n? `🔥 소름 구간(±0.03초) ${n}번 · 베스트 ${best}` : `🎯 베스트 라운드 ${best} · 🔥 소름까지 ${Math.max(0.01,Math.abs(r.d)-0.03).toFixed(2)}초`};
 }
 // 텍스트 공유용 라운드 이모지 줄(이미지가 막힌 카톡 안에서도 결과가 보이게)
 // 등급은 목표 대비 비율 기준(10초에서 0.3초 빗나간 것과 3초에서 0.3초는 다르니까): 🔥 ±0.03초 · 🟩 3% 이내 · 🟨 10% 이내 · 🟥 그 밖

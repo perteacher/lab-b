@@ -255,7 +255,7 @@ function buzz(ms){ try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){} }
 /* ---------- challenge param ---------- */
 const params=new URLSearchParams(location.search);
 let rival=parseFloat(params.get('c'));
-if(!(rival>=0&&rival<=100)) rival=null;
+if(!(rival>=0&&rival<=100)) rival=null; else rival=Math.round(rival*10)/10; // 화면 표시(0.1점)와 승패 기준 일치
 // 친구 유령: 도전장 링크의 g=라운드별 기록(1/100초, '-'로 구분) → 라운드마다 친구 기록과 맞대결
 let friendRun=null;
 if(rival!==null){ const gs=(params.get('g')||'').split('-').map(x=>parseInt(x,10));

@@ -8,8 +8,8 @@
 <meta name="description" content="AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실. 로그인·광고 없음.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="lab-b 🧪 매주 하나씩 생기는 이상한 웹앱">
-<meta property="og:description" content="이번 주: ⏱️ 인간 스톱워치 — 숫자가 사라진 뒤 정확히 멈추기. 너의 몸속 시계는 몇 점?">
-<meta property="og:image" content="https://perteacher.github.io/lab-b/human-stopwatch/og.jpg">
+<meta property="og:description" content="이번 주: 🥚 이름 몬스터 부화소 — 이름을 넣으면 몬스터가 태어난다. 너는 전설 나올까?">
+<meta property="og:image" content="https://perteacher.github.io/lab-b/name-monster/og.jpg">
 <meta property="og:url" content="https://perteacher.github.io/lab-b/">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -39,20 +39,29 @@ footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
   <p class="lead">AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실.<br>2026년 12월, 4주 동안 4개.</p>
 
   <!-- APPS: 이번 주 앱이 맨 위 -->
-  <a class="card new" href="human-stopwatch/">
-    <span class="tag">1주차 · 완성 ✅</span>
+  <a class="card new" href="name-monster/">
+    <span class="tag">2주차 · NEW 🥚</span>
+    <h2>🥚 이름 몬스터 부화소</h2>
+    <p>이름을 넣으면 세상에 하나뿐인 몬스터가 알에서 깨어나. 같은 이름은 언제나 같은 몬스터. 친구 이름도 넣어봐!</p>
+    <div class="meta"><span class="chip">⌨️ 이름만</span><span class="chip">⏳ 30초</span><span class="chip">🎲 전설 4%</span><span class="chip me" id="nmDex" hidden></span></div>
+    <div class="go">알 깨러 가기 →</div>
+  </a>
+
+  <a class="card" href="human-stopwatch/">
+    <span class="tag old">1주차 · 완성 ✅</span>
     <h2>⏱️ 인간 스톱워치</h2>
     <p>숫자는 1초만 보여. 그다음은 머릿속 시계로 딱 맞춰 멈추기. 너의 몸속 시계는 몇 점?</p>
     <div class="meta"><span class="chip">👆 탭만</span><span class="chip">⏳ 1분</span><span class="chip">🔇 소리 없이도 OK</span><span class="chip me" id="hswBest" hidden></span></div>
     <div class="go">바로 해보기 →</div>
   </a>
 
-  <div class="soon">2주차 앱은 12월 8일에 등장 🔒</div>
+  <div class="soon">3주차 앱은 12월 15일에 등장 🔒</div>
 
   <footer>로그인·광고·추적 없음. 기록은 각자 기기 안에만 저장돼요.<br>by perteacher × Claude</footer>
 </main>
 <script>
 try{var b=parseFloat(localStorage.getItem('hsw_best'));if(b>0){var e=document.getElementById('hswBest');e.textContent='🏅 내 최고 '+b.toFixed(1)+'점';e.hidden=false}}catch(_){}
+try{var d=JSON.parse(localStorage.getItem('nm_dex')||'[]');if(d.length){var e2=document.getElementById('nmDex');e2.textContent='📖 내 도감 '+d.length+'마리';e2.hidden=false}}catch(_){}
 </script>
 </body>
 </html>

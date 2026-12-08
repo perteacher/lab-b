@@ -64,7 +64,7 @@ input:focus{border-color:var(--acc)}
 #saveOv .sh{font-weight:800;font-size:1.05rem}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40;transition:opacity .35s}
 @media (max-height:640px){#home{gap:8px}#home p{font-size:.9rem}#home .foot{font-size:.74rem}input{padding:11px}h1 small{margin-bottom:2px}#result{padding-top:26px;gap:6px}#monCv{width:180px;height:180px}#monName{font-size:1.6rem}.dex div{font-size:.86rem}.big-btn{padding:13px 22px;font-size:1.05rem}#demoCv{width:170px;height:170px}h1{font-size:1.7rem}}
-@media (orientation:landscape) and (max-height:500px){#result{display:none;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}#result.on{display:flex}#monCv{width:150px;height:150px}.dex{max-width:300px}#home.on{flex-direction:row;flex-wrap:wrap;gap:16px}#demoCv{width:150px;height:150px}}
+@media (orientation:landscape) and (max-height:500px){#result{display:none}#result.on{display:grid;grid-template-columns:190px minmax(0,400px);grid-auto-flow:dense;column-gap:18px;row-gap:5px;align-content:center;justify-content:center;justify-items:center;padding:12px 16px}#result>*{grid-column:2}#result>:nth-child(1){grid-column:1;grid-row:1}#result>:nth-child(2){grid-column:1;grid-row:2/6}#result>:nth-child(3){grid-column:1;grid-row:6}#result #monName{font-size:1.4rem;margin:0}#result .dex div{font-size:.8rem}#result .chip{font-size:.75rem}#result .big-btn{padding:9px 18px;font-size:1rem}#result .ghost{padding:7px;white-space:nowrap;font-size:.9rem}#result .row{width:100%}#result .chips{flex-wrap:nowrap}#result #owner{font-size:.8rem}#monCv{width:170px;height:170px}.dex{max-width:300px}#home.on{flex-direction:row;flex-wrap:wrap;gap:16px}#demoCv{width:150px;height:150px}}
 @media (max-height:600px){#monCv{width:150px;height:150px}#owner{font-size:.82rem}.dex{padding:8px 12px;gap:3px}.chip{padding:3px 8px;font-size:.74rem}#monName{font-size:1.45rem}.rar{font-size:.76rem}}
 @media (prefers-reduced-motion:reduce){#flash{transition:none}}
 </style>
@@ -119,14 +119,17 @@ function norm(s){ return (s||'').normalize('NFC').replace(/\s+/g,' ').trim().toL
 function hash(str){ let h1=0xdeadbeef^str.length,h2=0x41c6ce57^str.length; for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);} h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (h2>>>0)*4294967296+(h1>>>0); }
 function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
 const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+/* 색상: 그냥 0~360이면 연두~초록이 넓게 보여 몰림 → 눈에 고르게 보이는 20색 기준점 + 살짝 흔들기 */
+const HUES=[0,12,25,38,50,62,90,135,165,185,200,215,230,250,268,285,300,318,335,350];
+function hueOf(u){ const N=HUES.length, x=u*N, i=Math.min(N-1,Math.floor(x)); return Math.round(HUES[i]+(x-i-0.5)*10+360)%360; }
 
 /* ---------- 텍스트 풀 (전부 무해하고 웃긴 쪽으로) ---------- */
 const PRE=['말랑','보송','뾰족','반짝','꾸벅','쫀득','바삭','몽글','삐죽','동글','폭신','찌릿','뒹굴','살금','데굴','통통','새침','멍때','빙글','졸졸','꼬물','푸딩','솜털','방울'];
 const SUF=['몽','뭉','룽','롱','꼬','냥','곰','돌','삐','토','링','뿌','뇽','콩','쭈','봉','깅','뀨'];
-const TYPES=['😴 졸음','🍙 간식','📶 와이파이','⚡ 정전기','🌧️ 장마','🧦 양말','🍜 라면','🎤 노래방','🛏️ 이불','🧮 수학','🌙 새벽','🔋 충전','🍂 낙엽','🧊 얼음','🌶️ 떡볶이','🫧 비눗방울','🐾 발바닥','☁️ 구름','🎈 풍선','🍯 꿀','🍞 붕어빵','📦 택배'];
-const SKILL=['알람 끄고 5분만 더 자기 (실제로는 40분)','급식 줄 맨 앞으로 순간이동','숙제를 내일의 나에게 떠넘기기','와이파이 비번 한 번에 맞히기','부르면 못 들은 척하기','아무 노래나 후렴만 부르기','과자 봉지 소리 300m 밖에서 감지','이불 밖으로 손만 내밀어 리모컨 찾기','엘리베이터 닫힘 버튼 0.1초 컷','책상 정리하다 옛날 사진 보기','갑자기 춤추기 (본인도 모름)','빙수 먹어도 머리 안 띵하기','사라진 양말 한 짝 찾아내기','편의점 1+1을 냄새로 찾기','단체 사진에서 눈 감기 (100%)','택배 오는 소리에 순간 각성','계단 마지막 한 칸 착각하기','라면 물 정확히 맞추기','고양이랑 눈싸움 이기기','비 오기 10분 전 감지','말하다가 할 말 까먹기','시험 끝나자마자 정답 떠올리기','누워서 휴대폰 얼굴에 안 떨어뜨리기','아무 데서나 3초 만에 잠들기'];
-const WEAK=['월요일 1교시','양파 썰 때','배터리 1%','"잠깐 이리 와봐"','귓가의 모기 소리','단추 하나 밀려 끼우기','레고 밟기','엘리베이터 안의 침묵','끝없는 로딩 동그라미','갑자기 정해진 발표 순서','불어 버린 라면','추운 아침 이불 밖','까끌까끌한 니트 목','안 열리는 자동문','비 오는 날 흰 운동화','오타 난 채로 보낸 문자','"다음 시간에 쪽지 시험"','이어폰 줄 엉킴','따뜻한 물 다 쓴 샤워','쭈쭈바 녹아서 손에 흐를 때','유통기한 하루 지난 우유','종이에 손 베이기'];
-const HOME=['이불 속 가장 따뜻한 구석','편의점 냉장고 뒤편','교실 맨 뒷자리 사물함 위','와이파이가 3칸 뜨는 곳','소파 쿠션 틈새','놀이터 미끄럼틀 밑','빨래 바구니 맨 아래','버스 맨 뒷좌석 창가','도서관 만화책 칸','베란다 화분 옆','목욕탕 수증기 속','운동장 등나무 그늘','가방 앞주머니 사탕 사이','새벽 2시의 알고리즘','콘센트 옆 충전기 그늘','옷장 속 안 입는 옷 사이','붕어빵 가게 옆','구름 위 와이파이 중계소','지하철 환승 통로','냉동실 아이스크림 뒤','책상 서랍 맨 안쪽','바닷가 모래성 꼭대기'];
+const TYPES=['😴 졸음','🍙 간식','📶 와이파이','⚡ 정전기','🌧️ 장마','🧦 양말','🍜 라면','🎤 노래방','🛏️ 이불','🧮 수학','🌙 새벽','🔋 충전','🍂 낙엽','🧊 얼음','🌶️ 떡볶이','🫧 비눗방울','🐾 발바닥','☁️ 구름','🎈 풍선','🍯 꿀','🍞 붕어빵','📦 택배','🧸 인형','🎮 게임','🍦 아이스크림','📚 숙제','🌈 무지개','🧲 자석'];
+const SKILL=['알람 끄고 5분만 더 자기 (실제로는 40분)','급식 줄 맨 앞으로 순간이동','숙제를 내일의 나에게 떠넘기기','와이파이 비번 한 번에 맞히기','부르면 못 들은 척하기','아무 노래나 후렴만 부르기','과자 봉지 소리 300m 밖에서 감지','이불 밖으로 손만 내밀어 리모컨 찾기','엘리베이터 닫힘 버튼 0.1초 컷','책상 정리하다 옛날 사진 보기','갑자기 춤추기 (본인도 모름)','빙수 먹어도 머리 안 띵하기','사라진 양말 한 짝 찾아내기','편의점 1+1을 냄새로 찾기','단체 사진에서 눈 감기 (100%)','택배 오는 소리에 순간 각성','계단 마지막 한 칸 착각하기','라면 물 정확히 맞추기','고양이랑 눈싸움 이기기','비 오기 10분 전 감지','말하다가 할 말 까먹기','시험 끝나자마자 정답 떠올리기','누워서 휴대폰 얼굴에 안 떨어뜨리기','아무 데서나 3초 만에 잠들기','전화 오면 무음 버튼 0.2초 컷','과자 마지막 한 개 양보하는 척하기','칠판 글씨 1초 만에 외우기 (1분 뒤 까먹음)','친구 웃음 소리 따라 하기','줄넘기 한 번에 두 바퀴','편의점 신상 제일 먼저 발견하기','방 청소 대신 서랍만 닫기','이름 불리면 대답보다 손 먼저 들기'];
+const WEAK=['월요일 1교시','양파 썰 때','배터리 1%','"잠깐 이리 와봐"','귓가의 모기 소리','단추 하나 밀려 끼우기','레고 밟기','엘리베이터 안의 침묵','끝없는 로딩 동그라미','갑자기 정해진 발표 순서','불어 버린 라면','추운 아침 이불 밖','까끌까끌한 니트 목','안 열리는 자동문','비 오는 날 흰 운동화','오타 난 채로 보낸 문자','"다음 시간에 쪽지 시험"','이어폰 줄 엉킴','따뜻한 물 다 쓴 샤워','쭈쭈바 녹아서 손에 흐를 때','유통기한 하루 지난 우유','종이에 손 베이기','충전기 선이 10cm 모자랄 때','과자 봉지 반대쪽 뜯기','신발 끈 풀린 채 계단','"이거 누가 했어?"','양말 신고 물 밟기','휴대폰 얼굴로 떨어뜨리기','빨대 꽂다가 터진 우유'];
+const HOME=['이불 속 가장 따뜻한 구석','편의점 냉장고 뒤편','교실 맨 뒷자리 사물함 위','와이파이가 3칸 뜨는 곳','소파 쿠션 틈새','놀이터 미끄럼틀 밑','빨래 바구니 맨 아래','버스 맨 뒷좌석 창가','도서관 만화책 칸','베란다 화분 옆','목욕탕 수증기 속','운동장 등나무 그늘','가방 앞주머니 사탕 사이','새벽 2시의 알고리즘','콘센트 옆 충전기 그늘','옷장 속 안 입는 옷 사이','붕어빵 가게 옆','구름 위 와이파이 중계소','지하철 환승 통로','냉동실 아이스크림 뒤','책상 서랍 맨 안쪽','바닷가 모래성 꼭대기','과학실 비커 사이','체육관 매트 더미 위','분식집 튀김 바구니 옆','눈사람 목도리 속','우산꽂이 맨 아래','계단 밑 비밀 공간','학교 앞 문구점 뽑기 기계 안'];
 const WT=['사과 {n}개','구름 0.{n}조각','택배 상자 {n}개','붕어빵 {n}마리','지우개 {n}개','솜사탕 {n}개'];
 const VOICE=['뀨?','냠!','{s}{s}!','뿌우~','헤헤','{s}?','…졸려','간지러워!','또 해줘!','{s}~♪','꺄르르','흐잉'];
 const RAR=[ // id, 라벨, 확률 누적, 색
@@ -141,7 +144,7 @@ function makeGene(name){
   const g={};
   const x=rr(); g.rar=RAR.find(o=>x<o.p);
   g.no=1+Math.floor(r()*999);
-  g.h=Math.floor(r()*360); g.h2=(g.h+pick(r,[30,150,180,200,-40]) +360)%360; g.sat=55+r()*30; g.lit=56+r()*12;
+  g.h=hueOf(r()); g.h2=(g.h+pick(r,[30,150,180,200,-40]) +360)%360; g.sat=55+r()*30; g.lit=56+r()*12;
   g.shape=pick(r,[0,0,1,2,3,4]); g.lobeK=pick(r,[0,0,3,4,5,6]); g.lobeA=g.lobeK?0.04+r()*0.06:0; g.lobeP=r()*6.28;
   g.sx=0.9+r()*0.25; g.sy=0.85+r()*0.25; if(g.shape===1){g.sy+=0.15;g.sx-=0.08} if(g.shape===2){g.sx+=0.18;g.sy-=0.1}
   g.eyes=pick(r,[1,2,2,2,2,3]); g.eyeStyle=pick(r,[0,1,1,2,3]); g.eyeSize=0.85+r()*0.4;
@@ -305,7 +308,7 @@ function finishHatch(){
   if(!hatching) return; hatching=false; clearTimeout(startHatch._t);
   const f=$('#flash'); f.style.opacity=RM?'.3':'1'; setTimeout(()=>f.style.opacity='0',60);
   sPop(cur.rar.id); vib(cur.rar.id>=3?[60,40,120]:50);
-  renderResult(); show('result'); poke=1; saveDex();
+  renderResult(); show('result'); poke=1; petN=0; hearts=[]; saveDex();
 }
 $('#hatch').addEventListener('pointerdown',()=>{ if(!hatching) return; const el=performance.now()/1000-hatchStart; if(el>0.6) finishHatch(); else { sTick(); wobT.push(performance.now()/1000); } });
 
@@ -320,19 +323,23 @@ function renderResult(){
 
 /* 터치 = 쓰다듬기 */
 let voiceI=0;
-$('#monCv').addEventListener('pointerdown',e=>{ e.preventDefault(); poke=1; sVoice(cur); vib(15); const b=$('#bubble'); b.textContent=cur.voices[(voiceI++ + cur.no)%cur.voices.length]; const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); });
+let hearts=[], petN=0, lastT=0;
+function addHeart(fx,fy,big){ hearts.push({x:fx,y:fy,vx:(Math.random()-0.5)*0.25,s:big?1.4:0.8+Math.random()*0.5,b:performance.now()/1000,e:Math.random()<0.5?'💖':'💕'}); if(hearts.length>40) hearts.shift(); }
+$('#monCv').addEventListener('pointerdown',e=>{ e.preventDefault(); poke=1;
+  const cvr=$('#monCv').getBoundingClientRect(); const fx=(e.clientX-cvr.left)/cvr.width, fy=(e.clientY-cvr.top)/cvr.height; addHeart(isFinite(fx)?fx:0.5,isFinite(fy)?fy:0.4);
+  petN++; if(petN===10){ for(let i=0;i<12;i++) addHeart(0.2+Math.random()*0.6,0.3+Math.random()*0.5,true); toast(`💖 ${cur.mname}이(가) 너를 주인으로 인정했다!`); sPop(4); vib([30,40,30]); } sVoice(cur); vib(15); const b=$('#bubble'); b.textContent=cur.voices[(voiceI++ + cur.no)%cur.voices.length]; const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); });
 
 /* 도감 기록 (기기 안에만) */
 function saveDex(){ try{ const k='nm_dex'; const d=JSON.parse(localStorage.getItem(k)||'[]'); const key=norm(curName); if(!d.some(x=>x.k===key)){ d.unshift({k:key,r:cur.rar.id}); localStorage.setItem(k,JSON.stringify(d.slice(0,200))); } }catch(_){} }
 
 /* ---------- 루프 ---------- */
 function loop(now){
-  const t=now/1000; poke=Math.max(0,poke-0.025);
+  const t=now/1000; const dt=Math.min(0.1,Math.max(0,t-(lastT||t))); lastT=t; poke=Math.max(0,poke-dt*1.5);
   if(t>nextBlink){ blinkUntil=t+0.13; nextBlink=t+2+Math.random()*3; }
   const blink=t<blinkUntil?1:0;
   if($('#home').classList.contains('on')){
     if(t-demoAt>2.4){ demoAt=t; if(t>1) demoNext(); }
-    demoPop=Math.max(0,demoPop-0.04);
+    demoPop=Math.max(0,demoPop-dt*2.4);
     const {ctx,w,h}=fit($('#demoCv')); ctx.clearRect(0,0,w,h); const s=1-demoPop*0.5+Math.sin(demoPop*9)*demoPop*0.15;
     ctx.save(); ctx.translate(w/2,h/2); ctx.scale(s,s); drawMon(ctx,demoG,0,0,w,t,{blink}); ctx.restore();
   } else if($('#hatch').classList.contains('on')){
@@ -341,6 +348,7 @@ function loop(now){
     drawEgg(ctx,cur,w/2,h/2,w,t,crack,glow);
   } else if($('#result').classList.contains('on')){
     const {ctx,w,h}=fit($('#monCv')); ctx.clearRect(0,0,w,h); drawMon(ctx,cur,w/2,h/2,w,t,{poke,blink});
+    hearts=hearts.filter(hp=>t-hp.b<1.2); hearts.forEach(hp=>{ const a=t-hp.b; ctx.globalAlpha=Math.max(0,1-a/1.2); ctx.font=`${Math.round(w*0.07*hp.s)}px sans-serif`; ctx.textAlign='center'; ctx.fillText(hp.e,(hp.x+hp.vx*a)*w,(hp.y-a*0.25)*h+Math.sin(a*8)*w*0.01); }); ctx.globalAlpha=1;
   }
   requestAnimationFrame(loop);
 }

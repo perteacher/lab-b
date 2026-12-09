@@ -120,6 +120,7 @@ input:focus{border-color:var(--acc)}
     <div id="dexSum"></div>
     <div id="dexGrid"></div>
     <div class="dim">눌러서 다시 만나기 · 이 기기에만 저장돼요</div>
+    <button class="ghost" id="dexSave" style="width:100%;max-width:380px">📸 도감 한 장으로 저장</button>
     <button class="big-btn" id="dexBack">🥚 새 알 깨러 가기</button>
   </section>
 </div>
@@ -456,21 +457,51 @@ let saveUrl=null;
 function openSaveOv(cv,blob){ if(saveUrl) URL.revokeObjectURL(saveUrl); saveUrl=URL.createObjectURL(blob); $('#saveImg').src=cv.toDataURL('image/png'); $('#saveDl').href=saveUrl; $('#saveSd').style.display=INAPP?'':'none'; $('#saveOv').classList.add('on'); }
 $('#saveClose').addEventListener('click',()=>$('#saveOv').classList.remove('on'));
 $('#saveOv').addEventListener('click',e=>{ if(e.target.id==='saveOv') $('#saveOv').classList.remove('on'); });
-$('#saveBtn').addEventListener('click',()=>{
-  const cv=drawCard(cur,curName);
+function saveCv(cv,fn,msg){
   cv.toBlob(async blob=>{
     if(!blob){ toast('이미지 생성 실패 😢'); return; }
-    const file=new File([blob],'name-monster.png',{type:'image/png'});
+    const file=new File([blob],fn,{type:'image/png'});
     if(!INAPP){ try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'이름 몬스터 부화소'}); return; } }catch(e){ if(e&&e.name==='AbortError') return; } }
+    $('#saveDl').download=fn;
     if(INAPP||MOBILE){ openSaveOv(cv,blob); return; }
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='name-monster.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('카드를 저장했어 📸');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast(msg);
   },'image/png');
-});
+}
+$('#saveBtn').addEventListener('click',()=>saveCv(drawCard(cur,curName),'name-monster.png','카드를 저장했어 📸'));
+
+/* 도감 한 장 이미지: 높은 등급·인정 먼저, 최대 12마리 */
+function drawDexCard(d){
+  const W=1080,H=1350; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#1e1838'); bg.addColorStop(1,'#120e24'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const best=d.reduce((m,x)=>Math.max(m,x.r|0),0);
+  g.fillStyle=RAR[best].col; rr(g,40,40,W-80,H-80,48); g.fill(); g.fillStyle='#1b1533'; rr(g,56,56,W-112,H-112,40); g.fill();
+  g.textAlign='center'; g.fillStyle='#fff'; g.font=`900 64px ${F}`; g.fillText(`📖 내 몬스터 도감 ${d.length}마리`,W/2,160);
+  const cnt=[0,0,0,0,0]; d.forEach(x=>cnt[x.r|0]++); const lv=d.filter(x=>x.h).length;
+  const sum=RAR.map((r,i)=>cnt[i]?`${r.label.replace(/ \?\?\?/,'')} ${cnt[i]}`:'').filter(Boolean).join('  ·  ')+(lv?`  ·  💖 ${lv}`:'');
+  g.fillStyle='#ffd23f'; fitText(g,sum,W-200,34,800); g.fillText(sum,W/2,220);
+  const pick=d.map((x,i)=>({x,i})).sort((a,b)=>((b.x.r|0)-(a.x.r|0))||((b.x.h?1:0)-(a.x.h?1:0))||(a.i-b.i)).slice(0,12).map(o=>o.x);
+  const L=pick.length, cols=L===1?1:L===2||L===4?2:3, rows=Math.ceil(L/cols);
+  const gx=96, gw=W-192, gap=22, top=262, avail=1150-top;
+  const cw=cols===1?520:(gw-gap*(cols-1))/cols, ch=Math.min(cols<3?440:(rows===1?360:300),(avail-gap*(rows-1))/rows);
+  const y0=top+(avail-(ch*rows+gap*(rows-1)))/2;
+  pick.forEach((x,k)=>{ const nm=x.n||x.k, gn=makeGene(nm); const c=k%cols, r=Math.floor(k/cols); const inRow=Math.min(cols,L-r*cols); const X=W/2-(inRow*cw+(inRow-1)*gap)/2+c*(cw+gap), Y=y0+r*(ch+gap);
+    g.fillStyle='#251d45'; rr(g,X,Y,cw,ch,24); g.fill(); if(gn.rar.id){ g.strokeStyle=gn.rar.col; g.lineWidth=5; rr(g,X+2.5,Y+2.5,cw-5,ch-5,22); g.stroke(); }
+    const f1=Math.min(36,ch*0.11), f2=Math.min(28,ch*0.085); const ms=Math.min(cw*0.9,ch-f1-f2-40); drawMon(g,gn,X+cw/2,Y+ms/2+6,ms,1.2,{});
+    g.textAlign='center'; g.fillStyle='#fff'; fitText(g,gn.mname,cw-20,f1,900); g.fillText(gn.mname,X+cw/2,Y+ch-f2-22);
+    g.fillStyle='#9d95c4'; const on=`"${nm}"`; fitText(g,on,cw-20,f2,700); g.fillText(on,X+cw/2,Y+ch-14);
+    if(x.h){ g.font=`${Math.round(Math.min(40,ch*0.13))}px sans-serif`; g.textAlign='right'; g.fillText('💖',X+cw-12,Y+46); }
+  });
+  g.textAlign='center'; g.fillStyle='#9d95c4'; g.font=`700 30px ${F}`;
+  if(d.length>pick.length) g.fillText(`+ ${d.length-pick.length}마리 더 있음`,W/2,1192);
+  g.fillText('너 이름은? 👉 perteacher.github.io/lab-b/name-monster',W/2,H-90);
+  return cv;
+}
+$('#dexSave').addEventListener('click',()=>{ const d=getDex(); if(!d.length) return; saveCv(drawDexCard(d),'name-monster-dex.png','도감을 저장했어 📖'); });
 
 /* ---------- 친구가 보낸 링크 ---------- */
 try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const nm=n.trim().slice(0,12); friendName=nm; const fb=$('#friendBox'); fb.textContent=`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; } }catch(_){}
 
-window.__nm={makeGene,drawMon,drawCard,norm};
+window.__nm={makeGene,drawMon,drawCard,drawDexCard,norm};
 })();
 </script>
 </body>

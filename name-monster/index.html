@@ -56,6 +56,7 @@ input:focus{border-color:var(--acc)}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .wrapCv{position:relative}
 .tapHint{font-size:.78rem;color:var(--dim);margin-top:-4px}
+#vs{display:none;width:100%;max-width:380px;background:#2e2256;border:2px dashed var(--acc);border-radius:14px;padding:6px 10px;align-items:center;gap:8px;text-align:left}#vs.on{display:flex}#result.vsm .dex{order:1;margin-top:6px}#vs canvas{width:46px;height:46px;flex:none}#vs .t{font-size:.84rem;line-height:1.35;min-width:0}#vs .t b{color:var(--acc)}#vs .vsw{font-weight:900;color:#ff5fa2;font-size:1.05rem;flex:none}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 #saveOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(10,8,22,.98);text-align:center}
@@ -75,10 +76,10 @@ input:focus{border-color:var(--acc)}
 .tile i{position:absolute;top:4px;right:6px;font-style:normal;font-size:.8rem}
 @media (max-height:640px){#home{gap:6px}#dexBtn{padding:6px 14px;font-size:.84rem}#home p{font-size:.9rem}#home .foot{font-size:.74rem}input{padding:11px}h1 small{margin-bottom:2px}#result{padding-top:26px;gap:6px}#monCv{width:180px;height:180px}#monName{font-size:1.6rem}.dex div{font-size:.86rem}.big-btn{padding:13px 22px;font-size:1.05rem}#demoCv{width:170px;height:170px}h1{font-size:1.7rem}}
 @media (orientation:landscape) and (max-height:500px){#result{display:none}#result.on{display:grid;grid-template-columns:190px minmax(0,400px);grid-auto-flow:dense;column-gap:18px;row-gap:5px;align-content:center;justify-content:center;justify-items:center;padding:12px 16px}#result>*{grid-column:2}#result>:nth-child(1){grid-column:1;grid-row:1}#result>:nth-child(2){grid-column:1;grid-row:2/6}#result>:nth-child(3){grid-column:1;grid-row:6}#result #monName{font-size:1.4rem;margin:0}#result .dex div{font-size:.8rem}#result .chip{font-size:.75rem}#result .big-btn{padding:9px 18px;font-size:1rem}#result .ghost{padding:7px;white-space:nowrap;font-size:.9rem}#result .row{width:100%}#result .chips{flex-wrap:nowrap}#result #owner{font-size:.8rem}#monCv{width:170px;height:170px}.dex{max-width:300px}#home.on{flex-direction:row;flex-wrap:wrap;gap:16px}#demoCv{width:150px;height:150px}}
-@media (max-height:600px){#monCv{width:150px;height:150px}#owner{font-size:.82rem}.dex{padding:8px 12px;gap:3px}.chip{padding:3px 8px;font-size:.74rem}#monName{font-size:1.45rem}.rar{font-size:.76rem}}
+@media (max-height:600px){#vs{padding:4px 8px}#vs canvas{width:38px;height:38px}#vs .t{font-size:.76rem}#monCv{width:150px;height:150px}#owner{font-size:.82rem}.dex{padding:8px 12px;gap:3px}.chip{padding:3px 8px;font-size:.74rem}#monName{font-size:1.45rem}.rar{font-size:.76rem}}
 #result.rv>*:not(.wrapCv){opacity:0;animation:rvIn .38s cubic-bezier(.3,1.6,.5,1) forwards}
 #result.rv>:nth-child(1){animation-name:rvStamp;animation-delay:.42s}
-#result.rv #monName{animation-delay:.58s}#result.rv #owner{animation-delay:.68s}#result.rv .chips{animation-delay:.76s}#result.rv .dex{animation-delay:.86s}#result.rv .tapHint{animation-delay:1.2s}#result.rv #shareBtn,#result.rv .row{animation-delay:1.05s}
+#result.rv #monName{animation-delay:.58s}#result.rv #owner{animation-delay:.68s}#result.rv .chips{animation-delay:.76s}#result.rv .dex{animation-delay:.86s}#result.rv #vs{animation-delay:.95s}#result.rv .tapHint{animation-delay:1.2s}#result.rv #shareBtn,#result.rv .row{animation-delay:1.05s}
 @keyframes rvIn{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes rvStamp{0%{opacity:0;transform:scale(2.4) rotate(-8deg)}60%{opacity:1;transform:scale(.9) rotate(2deg)}100%{opacity:1;transform:none}}
 #result.rv.hi .rar{box-shadow:0 0 0 0 currentColor;animation-name:rvStamp,rvGlow;animation-duration:.38s,1.2s;animation-delay:.42s,.8s;animation-iteration-count:1,2}
@@ -119,6 +120,7 @@ input:focus{border-color:var(--acc)}
     <div id="owner"></div>
     <div class="chips" id="chips"></div>
     <div class="dex" id="dex"></div>
+    <div id="vs"><span class="vsw">VS</span><canvas id="vsCv"></canvas><div class="t" id="vsT"></div></div>
     <button class="big-btn" id="shareBtn" style="width:100%;max-width:380px">💌 친구한테 보내기</button>
     <div class="row"><button class="ghost" id="saveBtn">📸 카드 저장</button><button class="ghost" id="againBtn">🥚 다른 이름</button></div>
   </section>
@@ -340,7 +342,7 @@ function demoNext(){ demoI=(demoI+1)%DEMO.length; demoG=makeGene(DEMO[demoI]); d
 $('#demoName').textContent=`"${DEMO[0]}" → ${demoG.mname}`;
 
 /* ---------- 상태 ---------- */
-let friendName='', cur=null, curName='', fromFriend=false, poke=0, blinkUntil=0, nextBlink=2, hatchStart=0, hatching=false, hatchDur=2.6;
+let rival='', friendName='', cur=null, curName='', fromFriend=false, poke=0, blinkUntil=0, nextBlink=2, hatchStart=0, hatching=false, hatchDur=2.6;
 
 function startHatch(name){
   curName=name.trim().slice(0,12); cur=makeGene(curName); audio();
@@ -376,13 +378,22 @@ function drawShells(ctx,w,h,t){ const e=t-revealAt; if(e<0||e>0.75) return; cons
   shells.forEach(c=>{ ctx.save(); ctx.globalAlpha=Math.min(1,Math.max(0,(0.75-e)/0.3)); ctx.translate(w/2+c.sd*W*0.85+c.vx*e*w, h/2+HH*0.25+(c.vy*e+1.4*e*e)*h); ctx.rotate(c.rv*e*0.6);
     ctx.beginPath(); ctx.moveTo(-W*0.6,0); for(let i=0;i<=6;i++) ctx.lineTo(-W*0.6+i*W*0.2,(i%2?-1:1)*HH*0.08); ctx.ellipse(0,0,W*0.6,HH*0.45,0,0,Math.PI,false); ctx.closePath();
     ctx.fillStyle='#fff8ec'; ctx.fill(); ctx.strokeStyle='#3a2f55'; ctx.lineWidth=S*0.012; ctx.stroke(); ctx.restore(); }); }
-function renderResult(){
+const PAIR=['환상의 콤비','티격태격 라이벌','간식 나눠 먹는 사이','모르는 척하지만 사실 베프','같이 숙제 미루는 사이','만나면 3초 만에 같이 낮잠','한쪽만 진심인 사이 ㅋㅋ','전생에 같은 알','서로 이름 자꾸 틀리는 사이','눈만 마주쳐도 웃음 터지는 사이','급식 메뉴로 맨날 싸우는 사이','말 안 해도 통하는 사이'];
+function pairOf(a,b){ const k=[norm(a),norm(b)].sort().join('\u0001'); const h=hash('vs|'+k); return {rel:PAIR[h%PAIR.length], pct:40+Math.floor(h/97)%61}; }
+function vsInfo(){ if(!rival||norm(rival)===norm(curName)) return null; const rg=makeGene(rival), p=pairOf(curName,rival);
+  const win=cur.rar.id===rg.rar.id?'🤝 등급은 똑같다!':`🏆 ${(cur.rar.id>rg.rar.id?cur:rg).mname} 쪽이 더 희귀!`; return {rg,p,win}; }
+function renderVs(show){ const box=$('#vs'); const v=show?vsInfo():null; box.classList.toggle('on',!!v); $('#result').classList.toggle('vsm',!!v); if(!v) return;
+  const t=$('#vsT'); t.innerHTML=''; const l1=document.createElement('div'); l1.append(`"${rival}"의 `); const b=document.createElement('b'); b.textContent=v.rg.mname; l1.append(b);
+  const l2=document.createElement('div'); l2.textContent=`궁합 ${v.p.pct}% · ${v.p.rel}`; const l3=document.createElement('div'); l3.textContent=v.win; t.append(l1,l2,l3);
+  requestAnimationFrame(()=>{ const {ctx,w,h}=fit($('#vsCv')); ctx.clearRect(0,0,w,h); drawMon(ctx,v.rg,w/2,h/2,w,1.2,{}); }); }
+function renderResult(fromDex){
   const g=cur; const tag=$('#rarTag'); tag.textContent=g.rar.label+' · No.'+String(g.no).padStart(3,'0'); tag.style.background=g.rar.col;
   $('#monName').textContent=g.mname; $('#owner').textContent=`"${curName}"에서 태어난 몬스터`;
   $('#chips').innerHTML=''; [g.type,`📏 ${g.cm}cm`,`⚖️ ${g.wt}`].forEach(s=>{ const c=document.createElement('span'); c.className='chip'; c.textContent=s; $('#chips').appendChild(c); });
   const dx=$('#dex'); dx.innerHTML=''; [['특기',g.skill],['약점',g.weak],['서식지',g.home]].forEach(([k,v])=>{ const d=document.createElement('div'); const b=document.createElement('b'); b.textContent=k; d.appendChild(b); d.appendChild(document.createTextNode(v)); dx.appendChild(d); });
   $('#shareBtn').textContent=fromFriend?'🥚 내 이름도 부화시키기':'💌 친구한테 보내기';
   $('#againBtn').textContent=fromFriend?'💌 보내기':'🥚 다른 이름';
+  renderVs(!fromDex);
 }
 
 /* 터치 = 쓰다듬기 */
@@ -409,7 +420,7 @@ function openDex(){
   d.forEach(x=>{ const nm=x.n||x.k; const gn=makeGene(nm); const b=document.createElement('button'); b.className='tile'; b.style.borderColor=gn.rar.id?gn.rar.col:'';
     const cv=document.createElement('canvas'); b.appendChild(cv); const t=document.createElement('b'); t.textContent=gn.mname; b.appendChild(t); const o=document.createElement('span'); o.textContent=`"${nm}"`; b.appendChild(o);
     if(x.h){ const h=document.createElement('i'); h.textContent='💖'; b.appendChild(h); }
-    b.addEventListener('click',()=>{ fromFriend=false; curName=nm; cur=gn; revealAt=-9; $('#result').classList.remove('rv','hi'); renderResult(); show('result'); poke=1; petN=x.h?10:0; hearts=[]; sVoice(cur); window.scrollTo(0,0); });
+    b.addEventListener('click',()=>{ fromFriend=false; curName=nm; cur=gn; revealAt=-9; $('#result').classList.remove('rv','hi'); renderResult(true); show('result'); poke=1; petN=x.h?10:0; hearts=[]; sVoice(cur); window.scrollTo(0,0); });
     gr.appendChild(b); });
   show('dexS'); window.scrollTo(0,0);
   requestAnimationFrame(()=>gr.querySelectorAll('canvas').forEach((cv,i)=>{ const {ctx,w}=fit(cv); drawMon(ctx,makeGene(d[i].n||d[i].k),w/2,w/2,w,1.2,{}); }));
@@ -446,12 +457,14 @@ requestAnimationFrame(loop);
 /* ---------- 입력 ---------- */
 $('#nameForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#nameIn').value.trim(); if(!v){ toast('이름을 넣어줘! (별명도 OK)'); $('#nameIn').focus(); return; } $('#nameIn').blur(); fromFriend=!!friendName&&norm(v)===norm(friendName); startHatch(v); });
 $('#againBtn').addEventListener('click',()=>{ if(fromFriend){ shareMon(); return; } $('#nameIn').value=''; show('home'); updDexBtn(); setTimeout(()=>$('#nameIn').focus(),50); });
-$('#shareBtn').addEventListener('click',()=>{ if(fromFriend){ fromFriend=false; friendName=''; $('#friendBox').style.display='none'; $('#demoCv').style.display=''; $('#demoName').style.display=''; $('#nameIn').value=''; show('home'); history.replaceState(null,'',baseUrl()); setTimeout(()=>$('#nameIn').focus(),50); return; } shareMon(); });
+$('#shareBtn').addEventListener('click',()=>{ if(fromFriend){ fromFriend=false; rival=friendName; friendName=''; $('#friendBox').style.display='none'; $('#demoCv').style.display=''; $('#demoName').style.display=''; $('#nameIn').value=''; show('home'); history.replaceState(null,'',baseUrl()); setTimeout(()=>$('#nameIn').focus(),50); return; } shareMon(); });
 
 function baseUrl(){ return location.origin+location.pathname; }
 async function shareMon(){
-  const url=baseUrl()+'?n='+encodeURIComponent(curName);
-  const text=`🥚 "${curName}"에서 ${cur.mname} 태어남 (${cur.rar.label})\n특기: ${cur.skill}\n너 이름 넣으면 뭐 나와?`;
+  const v=!fromFriend&&$('#vs').classList.contains('on')?vsInfo():null;
+  const url=baseUrl()+'?n='+encodeURIComponent(curName)+(v?'&r='+encodeURIComponent(rival):'');
+  const text=v?`🥚 "${curName}"에서 ${cur.mname} 태어남 (${cur.rar.label})\nVS "${rival}"의 ${v.rg.mname}\n궁합 ${v.p.pct}% · ${v.p.rel}\n${v.win}`
+    :`🥚 "${curName}"에서 ${cur.mname} 태어남 (${cur.rar.label})\n특기: ${cur.skill}\n너 이름 넣으면 뭐 나와?`;
   try{ if(navigator.share){ await navigator.share({title:'이름 몬스터 부화소',text,url}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(text+'\n'+url); toast('링크 복사 완료! 붙여넣기 ㄱㄱ'); }
   catch(e){ prompt('이 링크를 복사해서 보내줘',text.replace(/\n/g,' ')+' '+url); }
@@ -526,7 +539,8 @@ function drawDexCard(d){
 $('#dexSave').addEventListener('click',()=>{ const d=getDex(); if(!d.length) return; saveCv(drawDexCard(d),'name-monster-dex.png','도감을 저장했어 📖'); });
 
 /* ---------- 친구가 보낸 링크 ---------- */
-try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const nm=n.trim().slice(0,12); friendName=nm; const fb=$('#friendBox'); fb.textContent=`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; } }catch(_){}
+try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const nm=n.trim().slice(0,12); friendName=nm; const fb=$('#friendBox'); const r=(new URLSearchParams(location.search).get('r')||'').trim().slice(0,12); if(r&&norm(r)!==norm(nm)) rival=r;
+  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; } }catch(_){}
 
 window.__nm={makeGene,drawMon,drawCard,drawDexCard,norm};
 })();

@@ -474,7 +474,7 @@ async function shareMon(){
 const F='system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function fitText(g,txt,maxW,size,weight){ let fs=size; do{ g.font=`${weight} ${fs}px ${F}`; fs-=2; }while(g.measureText(txt).width>maxW&&fs>20); }
-function drawCard(gn,name,t){
+function drawCard(gn,name,t,vs){
   const W=1080,H=1350; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
   const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#1e1838'); bg.addColorStop(1,'#120e24'); g.fillStyle=bg; g.fillRect(0,0,W,H);
   g.fillStyle=gn.rar.col; rr(g,40,40,W-80,H-80,48); g.fill(); g.fillStyle='#1b1533'; rr(g,56,56,W-112,H-112,40); g.fill();
@@ -486,8 +486,18 @@ function drawCard(gn,name,t){
   g.fillStyle='#fff'; fitText(g,gn.mname,W-200,92,900); g.fillText(gn.mname,W/2,880);
   g.fillStyle='#9d95c4'; fitText(g,`"${name}"에서 태어난 몬스터`,W-200,38,700); g.fillText(`"${name}"에서 태어난 몬스터`,W/2,936);
   g.fillStyle='#ffd23f'; g.font=`800 34px ${F}`; g.fillText(`${gn.type}  ·  📏 ${gn.cm}cm  ·  ⚖️ ${gn.wt}`,W/2,998);
-  g.textAlign='left'; [['특기',gn.skill],['약점',gn.weak],['서식지',gn.home]].forEach(([k,v],i)=>{ const y=1070+i*62; g.fillStyle='#ffd23f'; g.font=`900 32px ${F}`; g.fillText(k,110,y); g.fillStyle='#f6f3ff'; fitText(g,v,W-360,36,700); g.fillText(v,250,y); });
-  g.textAlign='center'; g.fillStyle='#9d95c4'; g.font=`700 30px ${F}`; g.fillText('너 이름은? 👉 perteacher.github.io/lab-b/name-monster',W/2,H-90);
+  if(vs){ // VS 궁합 박스 (특기·약점·서식지 자리)
+    const bx=96,by=1022,bw=W-192,bh=192; g.fillStyle='#2e2256'; rr(g,bx,by,bw,bh,30); g.fill(); g.setLineDash([16,12]); g.strokeStyle='#ffd23f'; g.lineWidth=4; rr(g,bx,by,bw,bh,30); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#ff5fa2'; g.font=`900 44px ${F}`; g.textAlign='center'; g.fillText('VS',bx+62,by+bh/2+16);
+    drawMon(g,vs.rg,bx+200,by+bh/2+4,170,t||1.2,{});
+    const tx=bx+310, tw=bw-330; g.textAlign='left';
+    g.fillStyle='#f6f3ff'; fitText(g,`"${rival}"의 ${vs.rg.mname}`,tw,36,800); g.fillText(`"${rival}"의 ${vs.rg.mname}`,tx,by+56);
+    g.fillStyle='#ffd23f'; g.font=`900 34px ${F}`; const pt=`궁합 ${vs.p.pct}%`; g.fillText(pt,tx,by+106);
+    const gx=tx+g.measureText(pt).width+18, gw=Math.max(60,tx+tw-gx), gy=by+82; g.fillStyle='#1b1533'; rr(g,gx,gy,gw,26,13); g.fill(); g.fillStyle='#ff5fa2'; rr(g,gx,gy,Math.max(26,gw*vs.p.pct/100),26,13); g.fill();
+    g.fillStyle='#f6f3ff'; fitText(g,vs.p.rel,tw,32,700); g.fillText(vs.p.rel,tx,by+150);
+    g.fillStyle='#c9c2ec'; fitText(g,vs.win,tw,28,700); g.fillText(vs.win,tx,by+182);
+  } else { g.textAlign='left'; [['특기',gn.skill],['약점',gn.weak],['서식지',gn.home]].forEach(([k,v],i)=>{ const y=1070+i*62; g.fillStyle='#ffd23f'; g.font=`900 32px ${F}`; g.fillText(k,110,y); g.fillStyle='#f6f3ff'; fitText(g,v,W-360,36,700); g.fillText(v,250,y); }); }
+  g.textAlign='center'; g.fillStyle='#9d95c4'; g.font=`700 30px ${F}`; g.fillText((vs?'우리 궁합은? 👉 ':'너 이름은? 👉 ')+'perteacher.github.io/lab-b/name-monster',W/2,vs?H-80:H-90);
   return cv;
 }
 const UA=navigator.userAgent||'';
@@ -507,7 +517,7 @@ function saveCv(cv,fn,msg){
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast(msg);
   },'image/png');
 }
-$('#saveBtn').addEventListener('click',()=>saveCv(drawCard(cur,curName),'name-monster.png','카드를 저장했어 📸'));
+$('#saveBtn').addEventListener('click',()=>saveCv(drawCard(cur,curName,1.2,$('#vs').classList.contains('on')?vsInfo():null),'name-monster.png','카드를 저장했어 📸'));
 
 /* 도감 한 장 이미지: 높은 등급·인정 먼저, 최대 12마리 */
 function drawDexCard(d){

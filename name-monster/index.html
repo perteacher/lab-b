@@ -56,7 +56,7 @@ input:focus{border-color:var(--acc)}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .wrapCv{position:relative}
 .tapHint{font-size:.78rem;color:var(--dim);margin-top:-4px}
-#vs{display:none;width:100%;max-width:380px;background:#2e2256;border:2px dashed var(--acc);border-radius:14px;padding:6px 10px;align-items:center;gap:8px;text-align:left}#vs.on{display:flex}#result.vsm .dex{order:1;margin-top:6px}#vs canvas{width:46px;height:46px;flex:none}#vs .t{font-size:.84rem;line-height:1.35;min-width:0}#vs .t b{color:var(--acc)}#vs .vsw{font-weight:900;color:#ff5fa2;font-size:1.05rem;flex:none}
+#vs{display:none;width:100%;max-width:380px;background:#2e2256;border:2px dashed var(--acc);border-radius:14px;padding:6px 10px;align-items:center;gap:8px;text-align:left}#vs.on{display:flex}#result.vsm .dex{order:1;margin-top:6px}#vs canvas{width:46px;height:46px;flex:none}#vs .t{font-size:.84rem;line-height:1.35;min-width:0}#vs .t b{color:var(--acc)}#vs .vsw{font-weight:900;color:#ff5fa2;font-size:1.05rem;flex:none}#vs .vbar{height:7px;border-radius:4px;background:#1b1533;margin:2px 0 3px;overflow:hidden}#vs .vbar i{display:block;height:100%;width:0;background:#ff5fa2;border-radius:4px}#vs .vpc{font-weight:900;color:#ffd23f;display:inline-block}#vs .vpc.done{animation:vpop .35s}@keyframes vpop{50%{transform:scale(1.35)}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 #saveOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(10,8,22,.98);text-align:center}
@@ -382,9 +382,14 @@ const PAIR=['환상의 콤비','티격태격 라이벌','간식 나눠 먹는 �
 function pairOf(a,b){ const k=[norm(a),norm(b)].sort().join('\u0001'); const h=hash('vs|'+k); return {rel:PAIR[h%PAIR.length], pct:40+Math.floor(h/97)%61}; }
 function vsInfo(){ if(!rival||norm(rival)===norm(curName)) return null; const rg=makeGene(rival), p=pairOf(curName,rival);
   const win=cur.rar.id===rg.rar.id?'🤝 등급은 똑같다!':`🏆 ${(cur.rar.id>rg.rar.id?cur:rg).mname} 쪽이 더 희귀!`; return {rg,p,win}; }
+function vsCount(pc,fill,pct,anim){ const set=x=>{ pc.textContent=x+'%'; fill.style.width=x+'%'; }; if(!anim){ set(pct); return; } set(0); const st=performance.now()+1050, dur=1100; let last=-1;
+  const step=now=>{ if(!pc.isConnected) return; const k=Math.max(0,Math.min(1,(now-st)/dur)), e=1-Math.pow(1-k,3), x=Math.round(pct*e); if(x!==last){ set(x); if(k>0&&x%7===0&&k<1) tone(500+x*9,0.035,'triangle',0.12); last=x; }
+    if(k<1) requestAnimationFrame(step); else { pc.classList.add('done'); tone(pct>=90?1568:pct>=70?1175:880,0.18,'sine',0.25); if(pct>=90){ tone(2093,0.22,'sine',0.2,0.1); vib([20,40,20]); } } }; requestAnimationFrame(step); }
 function renderVs(show){ const box=$('#vs'); const v=show?vsInfo():null; box.classList.toggle('on',!!v); $('#result').classList.toggle('vsm',!!v); if(!v) return;
   const t=$('#vsT'); t.innerHTML=''; const l1=document.createElement('div'); l1.append(`"${rival}"의 `); const b=document.createElement('b'); b.textContent=v.rg.mname; l1.append(b);
-  const l2=document.createElement('div'); l2.textContent=`궁합 ${v.p.pct}% · ${v.p.rel}`; const l3=document.createElement('div'); l3.textContent=v.win; t.append(l1,l2,l3);
+  const l2=document.createElement('div'); l2.className='vsl2'; const pc=document.createElement('span'); pc.className='vpc'; l2.append('궁합 ',pc,` · ${v.p.rel}`);
+  const bar=document.createElement('div'); bar.className='vbar'; const fill=document.createElement('i'); bar.append(fill); const l3=document.createElement('div'); l3.textContent=v.win; t.append(l1,l2,bar,l3);
+  vsCount(pc,fill,v.p.pct,!RM);
   requestAnimationFrame(()=>{ const {ctx,w,h}=fit($('#vsCv')); ctx.clearRect(0,0,w,h); drawMon(ctx,v.rg,w/2,h/2,w,1.2,{}); }); }
 function renderResult(fromDex){
   const g=cur; const tag=$('#rarTag'); tag.textContent=g.rar.label+' · No.'+String(g.no).padStart(3,'0'); tag.style.background=g.rar.col;

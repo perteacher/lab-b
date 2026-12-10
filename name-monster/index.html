@@ -64,6 +64,7 @@ input:focus{border-color:var(--acc)}
 #saveOv img{max-width:min(92vw,420px);max-height:66vh;border-radius:14px;box-shadow:0 8px 30px #0008;-webkit-touch-callout:default;user-select:auto}
 #saveOv .sh{font-weight:800;font-size:1.05rem}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40;transition:opacity .35s}
+.ideas{display:flex;flex-wrap:nowrap;white-space:nowrap;justify-content:center;align-items:center;gap:6px;max-width:360px}.ideas span{font-size:.8rem;color:#b9b0e0}.ideas button{font:inherit;font-size:.86rem;font-weight:800;padding:6px 10px;border-radius:999px;background:var(--card);color:#ddd6ff;border:1.5px dashed var(--line);cursor:pointer}.ideas button:active{transform:scale(.94)}.ideas .rr{border-style:solid;padding:6px 10px}
 #dexBtn{display:none;padding:9px 16px;flex:none;font-size:.92rem}
 #dexS{justify-content:flex-start;gap:10px}
 #dexS h2{margin:0;font-size:1.5rem}
@@ -74,7 +75,8 @@ input:focus{border-color:var(--acc)}
 .tile b{font-size:.78rem;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
 .tile span{font-size:.7rem;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile i{position:absolute;top:4px;right:6px;font-style:normal;font-size:.8rem}
-@media (max-height:640px){#home{gap:6px}#dexBtn{padding:6px 14px;font-size:.84rem}#home p{font-size:.9rem}#home .foot{font-size:.74rem}input{padding:11px}h1 small{margin-bottom:2px}#result{padding-top:26px;gap:6px}#monCv{width:180px;height:180px}#monName{font-size:1.6rem}.dex div{font-size:.86rem}.big-btn{padding:13px 22px;font-size:1.05rem}#demoCv{width:170px;height:170px}h1{font-size:1.7rem}}
+@media (max-height:720px) and (orientation:portrait){#demoCv{width:min(56vw,200px);height:min(56vw,200px)}#home{gap:8px}}
+@media (max-height:640px){.ideas button{padding:4px 10px;font-size:.8rem}.ideas span{font-size:.74rem}#home{gap:6px}#dexBtn{padding:6px 14px;font-size:.84rem}#home p{font-size:.9rem}#home .foot{font-size:.74rem}input{padding:11px}h1 small{margin-bottom:2px}#result{padding-top:26px;gap:6px}#monCv{width:180px;height:180px}#monName{font-size:1.6rem}.dex div{font-size:.86rem}.big-btn{padding:13px 22px;font-size:1.05rem}#demoCv{width:158px;height:158px}h1{font-size:1.7rem}}
 @media (orientation:landscape) and (max-height:500px){#result{display:none}#result.on{display:grid;grid-template-columns:190px minmax(0,400px);grid-auto-flow:dense;column-gap:18px;row-gap:5px;align-content:center;justify-content:center;justify-items:center;padding:12px 16px}#result>*{grid-column:2}#result>:nth-child(1){grid-column:1;grid-row:1}#result>:nth-child(2){grid-column:1;grid-row:2/6}#result>:nth-child(3){grid-column:1;grid-row:6}#result #monName{font-size:1.4rem;margin:0}#result .dex div{font-size:.8rem}#result .chip{font-size:.75rem}#result .big-btn{padding:9px 18px;font-size:1rem}#result .ghost{padding:7px;white-space:nowrap;font-size:.9rem}#result .row{width:100%}#result .chips{flex-wrap:nowrap}#result #owner{font-size:.8rem}#monCv{width:170px;height:170px}.dex{max-width:300px}#home.on{flex-direction:row;flex-wrap:wrap;gap:16px}#demoCv{width:150px;height:150px}}
 @media (max-height:600px){#vs{padding:4px 8px}#vs canvas{width:38px;height:38px}#vs .t{font-size:.76rem}#monCv{width:150px;height:150px}#owner{font-size:.82rem}.dex{padding:8px 12px;gap:3px}.chip{padding:3px 8px;font-size:.74rem}#monName{font-size:1.45rem}.rar{font-size:.76rem}}
 #result.rv>*:not(.wrapCv){opacity:0;animation:rvIn .38s cubic-bezier(.3,1.6,.5,1) forwards}
@@ -103,7 +105,8 @@ input:focus{border-color:var(--acc)}
       <button class="big-btn" type="submit">🥚 알 깨기</button>
     </form>
     <button class="ghost" id="dexBtn">📖 내 도감</button>
-    <p class="dim foot">친구 이름, 반려동물, 좋아하는 음식도 넣어봐<br>입력한 이름은 이 기기 밖으로 나가지 않아요</p>
+    <div class="ideas" id="ideas"></div>
+    <p class="dim foot">입력한 이름은 이 기기 밖으로 나가지 않아요</p>
   </section>
 
   <section class="screen" id="hatch">
@@ -415,7 +418,11 @@ function putDex(d){ try{ localStorage.setItem('nm_dex',JSON.stringify(d.slice(0,
 function saveDex(){ const d=getDex(); const key=norm(curName); const e=d.find(x=>x.k===key); if(!e) d.unshift({k:key,n:curName,r:cur.rar.id}); else if(!e.n) e.n=curName; putDex(d); }
 function dexLoved(){ const d=getDex(); const e=d.find(x=>x.k===norm(curName)); return !!(e&&e.h); }
 function markLoved(){ const d=getDex(); const e=d.find(x=>x.k===norm(curName)); if(e&&!e.h){ e.h=1; putDex(d); } }
-function updDexBtn(){ const n=getDex().length; const b=$('#dexBtn'); b.style.display=n?'inline-block':'none'; b.textContent=`📖 내 도감 ${n}마리`; }
+const IDEAS=['떡볶이','고양이','월요일','붕어빵','급식','과학실','시험기간','강아지','민트초코','방학','수학','라면','눈사람','알람시계','체육복','짝꿍','치킨','교무실','크리스마스','감기','김밥','숙제','눈썹','귤','코딱지','양말','핫팩','택배','잠옷','PC방','편의점','붕붕이','토요일','지각','엄마','아빠','형','누나','동생','삼겹살'];
+function renderIdeas(){ const box=$('#ideas'); if(!box) return; if(friendName){ box.style.display='none'; return; } box.style.display=''; const pool=IDEAS.slice(); const pick=[]; const k=innerWidth<360?2:3; while(pick.length<k){ pick.push(pool.splice(Math.random()*pool.length|0,1)[0]); }
+  box.innerHTML='<span>💡 아무거나:</span>'; pick.forEach(w=>{ const b=document.createElement('button'); b.type='button'; b.textContent=w; b.onclick=()=>{ $('#nameIn').value=w; $('#nameForm').requestSubmit?$('#nameForm').requestSubmit():$('#nameForm').dispatchEvent(new Event('submit',{cancelable:true})); }; box.appendChild(b); });
+  const r=document.createElement('button'); r.type='button'; r.className='rr'; r.textContent='🎲'; r.setAttribute('aria-label','다른 예시'); r.onclick=renderIdeas; box.appendChild(r); }
+function updDexBtn(){ renderIdeas(); const n=getDex().length; const b=$('#dexBtn'); b.style.display=n?'inline-block':'none'; b.textContent=`📖 내 도감 ${n}마리`; }
 function openDex(){
   const d=getDex(); const cnt=[0,0,0,0,0]; d.forEach(x=>cnt[x.r]=(cnt[x.r]||0)+1);
   $('#dexS h2').textContent=`📖 내 도감 ${d.length}마리`;
@@ -462,7 +469,7 @@ requestAnimationFrame(loop);
 /* ---------- 입력 ---------- */
 $('#nameForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#nameIn').value.trim(); if(!v){ toast('이름을 넣어줘! (별명도 OK)'); $('#nameIn').focus(); return; } $('#nameIn').blur(); fromFriend=!!friendName&&norm(v)===norm(friendName); startHatch(v); });
 $('#againBtn').addEventListener('click',()=>{ if(fromFriend){ shareMon(); return; } $('#nameIn').value=''; show('home'); updDexBtn(); setTimeout(()=>$('#nameIn').focus(),50); });
-$('#shareBtn').addEventListener('click',()=>{ if(fromFriend){ fromFriend=false; rival=friendName; friendName=''; $('#friendBox').style.display='none'; $('#demoCv').style.display=''; $('#demoName').style.display=''; $('#nameIn').value=''; show('home'); history.replaceState(null,'',baseUrl()); setTimeout(()=>$('#nameIn').focus(),50); return; } shareMon(); });
+$('#shareBtn').addEventListener('click',()=>{ if(fromFriend){ fromFriend=false; rival=friendName; friendName=''; $('#friendBox').style.display='none'; $('#demoCv').style.display=''; $('#demoName').style.display=''; $('#nameIn').value=''; show('home'); renderIdeas(); history.replaceState(null,'',baseUrl()); setTimeout(()=>$('#nameIn').focus(),50); return; } shareMon(); });
 
 function baseUrl(){ return location.origin+location.pathname; }
 async function shareMon(){
@@ -555,7 +562,7 @@ $('#dexSave').addEventListener('click',()=>{ const d=getDex(); if(!d.length) ret
 
 /* ---------- 친구가 보낸 링크 ---------- */
 try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const nm=n.trim().slice(0,12); friendName=nm; const fb=$('#friendBox'); const r=(new URLSearchParams(location.search).get('r')||'').trim().slice(0,12); if(r&&norm(r)!==norm(nm)) rival=r;
-  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; } }catch(_){}
+  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; renderIdeas(); } }catch(_){}
 
 window.__nm={makeGene,drawMon,drawCard,drawDexCard,norm};
 })();

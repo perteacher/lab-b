@@ -341,6 +341,10 @@ function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); 
 /* ---------- 첫 화면 데모 ---------- */
 const DEMO=['감자','고양이','월요일','떡볶이','선생님','붕어빵','와이파이','지우개'];
 let demoI=0, demoG=makeGene(DEMO[0]), demoAt=0, demoPop=0;
+let typeG=null, typeAt=0, wasTyped=false;
+function onType(){ if(friendName) return; const v=$('#nameIn').value.trim(); const now=performance.now()/1000;
+  if(v){ $('#demoName').textContent=`"${v}"의 알… 안에 누가 있을까?`; if(now-typeAt>0.07){ typeAt=now; wobT=wobT.filter(x=>now-x<0.6); wobT.push(now); tone(520+((v.length*97)%7)*45,0.05,'triangle',0.05); } wasTyped=true; }
+  else if(wasTyped){ wasTyped=false; $('#demoName').textContent=`"${DEMO[demoI]}" → ${demoG.mname}`; demoPop=1; } }
 function demoNext(){ demoI=(demoI+1)%DEMO.length; demoG=makeGene(DEMO[demoI]); demoPop=1; $('#demoName').textContent=`"${DEMO[demoI]}" → ${demoG.mname}`; }
 $('#demoName').textContent=`"${DEMO[0]}" → ${demoG.mname}`;
 
@@ -447,10 +451,13 @@ function loop(now){
   if(t>nextBlink){ blinkUntil=t+0.13; nextBlink=t+2+Math.random()*3; }
   const blink=t<blinkUntil?1:0;
   if($('#home').classList.contains('on')){
-    if(t-demoAt>2.4){ demoAt=t; if(t>1) demoNext(); }
+    const typed=!friendName&&$('#nameIn').value.trim();
+    if(!typed&&wasTyped) onType();
+    if(typed){ demoAt=t; } else if(t-demoAt>2.4){ demoAt=t; if(t>1) demoNext(); }
     demoPop=Math.max(0,demoPop-dt*2.4);
-    const {ctx,w,h}=fit($('#demoCv')); ctx.clearRect(0,0,w,h); const s=1-demoPop*0.5+Math.sin(demoPop*9)*demoPop*0.15;
-    ctx.save(); ctx.translate(w/2,h/2); ctx.scale(s,s); drawMon(ctx,demoG,0,0,w,t,{blink}); ctx.restore();
+    const {ctx,w,h}=fit($('#demoCv')); ctx.clearRect(0,0,w,h);
+    if(typed){ if(!typeG||typeG.k!==norm(typed)){ typeG=makeGene(typed); typeG.k=norm(typed); } drawEgg(ctx,typeG,w/2,h/2,w*1.05,t,0,0); }
+    else { const s=1-demoPop*0.5+Math.sin(demoPop*9)*demoPop*0.15; ctx.save(); ctx.translate(w/2,h/2); ctx.scale(s,s); drawMon(ctx,demoG,0,0,w,t,{blink}); ctx.restore(); }
   } else if($('#hatch').classList.contains('on')){
     const {ctx,w,h}=fit($('#hatchCv')); ctx.clearRect(0,0,w,h); const el=t-hatchStart;
     const crack=Math.min(1,Math.max(tapCrack,el<1.6?0:(el-1.6)/0.8)); const glow=cur.rar.id>=3?Math.max(0,Math.min(1,(el-2)/0.6))*(0.7+0.3*Math.sin(t*12)):0;
@@ -467,6 +474,7 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- 입력 ---------- */
+$('#nameIn').addEventListener('input',onType);
 $('#nameForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#nameIn').value.trim(); if(!v){ toast('이름을 넣어줘! (별명도 OK)'); $('#nameIn').focus(); return; } $('#nameIn').blur(); fromFriend=!!friendName&&norm(v)===norm(friendName); startHatch(v); });
 $('#againBtn').addEventListener('click',()=>{ if(fromFriend){ shareMon(); return; } $('#nameIn').value=''; show('home'); updDexBtn(); setTimeout(()=>$('#nameIn').focus(),50); });
 $('#shareBtn').addEventListener('click',()=>{ if(fromFriend){ fromFriend=false; rival=friendName; friendName=''; $('#friendBox').style.display='none'; $('#demoCv').style.display=''; $('#demoName').style.display=''; $('#nameIn').value=''; show('home'); renderIdeas(); history.replaceState(null,'',baseUrl()); setTimeout(()=>$('#nameIn').focus(),50); return; } shareMon(); });
@@ -561,8 +569,8 @@ function drawDexCard(d){
 $('#dexSave').addEventListener('click',()=>{ const d=getDex(); if(!d.length) return; saveCv(drawDexCard(d),'name-monster-dex.png','도감을 저장했어 📖'); });
 
 /* ---------- 친구가 보낸 링크 ---------- */
-try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const nm=n.trim().slice(0,12); friendName=nm; const fb=$('#friendBox'); const r=(new URLSearchParams(location.search).get('r')||'').trim().slice(0,12); if(r&&norm(r)!==norm(nm)) rival=r;
-  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; renderIdeas(); } }catch(_){}
+try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const cut=x=>{ x=x.replace(/\uFFFD/g,'').trim().slice(0,12); return /[\uD800-\uDBFF]$/.test(x)?x.slice(0,-1):x; }; const nm=cut(n); if(nm){ friendName=nm; const fb=$('#friendBox'); const r=cut(new URLSearchParams(location.search).get('r')||''); if(r&&norm(r)!==norm(nm)) rival=r;
+  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; renderIdeas(); } } }catch(_){}
 
 window.__nm={makeGene,drawMon,drawCard,drawDexCard,norm};
 })();

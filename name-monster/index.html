@@ -57,7 +57,7 @@ input:focus{border-color:var(--acc)}
 .wrapCv{position:relative}
 .tapHint{font-size:.78rem;color:var(--dim);margin-top:-4px}
 #vs{display:none;width:100%;max-width:380px;background:#2e2256;border:2px dashed var(--acc);border-radius:14px;padding:6px 10px;align-items:center;gap:8px;text-align:left}#vs.on{display:flex}#result.vsm .dex{order:1;margin-top:6px}#vs canvas{width:46px;height:46px;flex:none}#vs .t{font-size:.84rem;line-height:1.35;min-width:0}#vs .t b{color:var(--acc)}#vs .vsw{font-weight:900;color:#ff5fa2;font-size:1.05rem;flex:none}#vs .vbar{height:7px;border-radius:4px;background:#1b1533;margin:2px 0 3px;overflow:hidden}#vs .vbar i{display:block;height:100%;width:0;background:#ff5fa2;border-radius:4px}#vs .vpc{font-weight:900;color:#ffd23f;display:inline-block}#vs .vpc.done{animation:vpop .35s}@keyframes vpop{50%{transform:scale(1.35)}}
-#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center;word-break:keep-all}
 #toast.on{opacity:1}
 #saveOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(10,8,22,.98);text-align:center}
 #saveOv.on{display:flex}
@@ -69,6 +69,11 @@ input:focus{border-color:var(--acc)}
 #dexS{justify-content:flex-start;gap:10px}
 #dexS h2{margin:0;font-size:1.5rem}
 #dexSum{font-size:.82rem;color:var(--dim);font-weight:700;line-height:1.5}
+.rarRow{display:flex;gap:4px;justify-content:center;margin-bottom:4px;flex-wrap:wrap}
+.rb{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:3px 4px;border:2px dashed var(--line);border-radius:10px;color:var(--line);line-height:1.2}
+.rb.got{border-style:solid;background:var(--card)}
+.rb em{font-style:normal;font-size:.78rem;letter-spacing:-1px}
+.rb small{font-size:.7rem;color:var(--dim)}
 #dexGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px}
 .tile{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;color:var(--fg);position:relative}
 .tile canvas{width:100%;aspect-ratio:1;display:block}
@@ -432,7 +437,8 @@ if(matchMedia('(pointer:fine)').matches){ const h=document.querySelector('#hatch
 /* 도감 기록 (기기 안에만) */
 function getDex(){ try{ const d=JSON.parse(localStorage.getItem('nm_dex')||'[]'); return Array.isArray(d)?d.filter(x=>x&&typeof x.k==='string'):[]; }catch(_){ return []; } }
 function putDex(d){ try{ localStorage.setItem('nm_dex',JSON.stringify(d.slice(0,200))); }catch(_){} }
-function saveDex(){ const d=getDex(); const key=norm(curName); const e=d.find(x=>x.k===key); if(!e) d.unshift({k:key,n:curName,r:cur.rar.id}); else if(!e.n) e.n=curName; putDex(d); }
+function saveDex(){ const d=getDex(); const key=norm(curName); const e=d.find(x=>x.k===key); let nw=0; if(!e){ const rid=cur.rar.id; if(rid>0&&!d.some(x=>x.r===rid)) nw=1; d.unshift({k:key,n:curName,r:rid}); } else if(!e.n) e.n=curName; putDex(d);
+  clearTimeout(saveDex._t); if(nw){ const got=new Set(d.map(x=>x.r)).size, nm=cur.rar.label.replace(/ \?\?\?/,''), who=curName; saveDex._t=setTimeout(()=>{ if((document.querySelector('.screen.on')||{}).id==='result'&&curName===who){ toast(`🎉 처음 만난 등급! ${nm} · 도감 등급 ${got}/5`); sPop(3); } }, matchMedia('(prefers-reduced-motion: reduce)').matches?400:1900); } }
 function dexLoved(){ const d=getDex(); const e=d.find(x=>x.k===norm(curName)); return !!(e&&e.h); }
 function markLoved(){ const d=getDex(); const e=d.find(x=>x.k===norm(curName)); if(e&&!e.h){ e.h=1; putDex(d); } }
 const IDEAS=['떡볶이','고양이','월요일','붕어빵','급식','과학실','시험기간','강아지','민트초코','방학','수학','라면','눈사람','알람시계','체육복','짝꿍','치킨','교무실','크리스마스','감기','김밥','숙제','눈썹','귤','코딱지','양말','핫팩','택배','잠옷','PC방','편의점','붕붕이','토요일','지각','엄마','아빠','형','누나','동생','삼겹살'];
@@ -443,7 +449,10 @@ function updDexBtn(){ renderIdeas(); const n=getDex().length; const b=$('#dexBtn
 function openDex(){
   const d=getDex(); const cnt=[0,0,0,0,0]; d.forEach(x=>cnt[x.r]=(cnt[x.r]||0)+1);
   $('#dexS h2').textContent=`📖 내 도감 ${d.length}마리`;
-  $('#dexSum').textContent=RAR.map((r,i)=>cnt[i]?`${r.label.replace(/ \?\?\?/,'')} ${cnt[i]}`:'').filter(Boolean).join(' · ')+(d.some(x=>x.h)?` · 💖 인정 ${d.filter(x=>x.h).length}`:'');
+  const got=cnt.filter(Boolean).length, sm=$('#dexSum'); sm.innerHTML='';
+  const row=document.createElement('div'); row.className='rarRow';
+  RAR.forEach((r,i)=>{ const b=document.createElement('span'); b.className='rb'+(cnt[i]?' got':''); if(cnt[i]){ b.style.borderColor=r.col; b.style.color=r.col; } b.innerHTML='<em></em><small></small>'; b.firstChild.textContent=r.label.split(' ')[0]; b.lastChild.textContent=cnt[i]?cnt[i]+'마리':'?'; b.title=cnt[i]?r.label:'아직 못 만남'; row.appendChild(b); });
+  sm.appendChild(row); const tx=document.createElement('div'); tx.textContent=(got>=5?'🌈 등급 5/5 전부 발견! 대단해':`등급 ${got}/5 발견`+(cnt[4]?'':' · 무지개 ✦는 100마리 중 1마리꼴'))+(d.some(x=>x.h)?` · 💖 인정 ${d.filter(x=>x.h).length}`:''); sm.appendChild(tx);
   const gr=$('#dexGrid'); gr.innerHTML='';
   const sv=$('#dexSave'); if(d.length>6) gr.before(sv); else $('#dexS .dim').after(sv);
   d.forEach(x=>{ const nm=x.n||x.k; const gn=makeGene(nm); const b=document.createElement('button'); b.className='tile'; b.style.borderColor=gn.rar.id?gn.rar.col:'';

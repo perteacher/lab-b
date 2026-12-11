@@ -367,10 +367,11 @@ function finishHatch(){
   sPop(cur.rar.id); vib(cur.rar.id>=3?[60,40,120]:50);
   saveDex(); renderResult(); startReveal(); show('result'); poke=0; petN=dexLoved()?10:0; hearts=[];
 }
-$('#hatch').addEventListener('pointerdown',()=>{ if(!hatching) return; const now=performance.now()/1000; if(now-(tapHatchAt||0)<0.12) return; tapHatchAt=now;
+function tapHatch(){ if(!hatching) return; const now=performance.now()/1000; if(now-(tapHatchAt||0)<0.12) return; tapHatchAt=now;
   tapCrack+=0.34; wobT.push(now); sTick(); vib(15);
   for(let i=0;i<5;i++) chips.push({b:now,x:(Math.random()-.5)*0.2,vx:(Math.random()-.5)*0.5,vy:-0.3-Math.random()*0.35,r:Math.random()*6});
-  if(tapCrack>=1){ sCrack(); setTimeout(finishHatch,140); } else { sCrack(); $('#hatchMsg').textContent=tapCrack>0.6?'쩌억… 거의 다 됐다!':'톡! 금이 갔다'; } });
+  if(tapCrack>=1){ sCrack(); setTimeout(finishHatch,140); } else { sCrack(); $('#hatchMsg').textContent=tapCrack>0.6?'쩌억… 거의 다 됐다!':'톡! 금이 갔다'; } }
+$('#hatch').addEventListener('pointerdown',tapHatch);
 let tapHatchAt=0;
 
 let revealAt=-9, shells=[];
@@ -412,9 +413,21 @@ function renderResult(fromDex){
 let voiceI=0;
 let hearts=[], petN=0, lastT=0;
 function addHeart(fx,fy,big){ hearts.push({x:fx,y:fy,vx:(Math.random()-0.5)*0.25,s:big?1.4:0.8+Math.random()*0.5,b:performance.now()/1000,e:Math.random()<0.5?'💖':'💕'}); if(hearts.length>40) hearts.shift(); }
-$('#monCv').addEventListener('pointerdown',e=>{ e.preventDefault(); poke=1;
-  const cvr=$('#monCv').getBoundingClientRect(); const fx=(e.clientX-cvr.left)/cvr.width, fy=(e.clientY-cvr.top)/cvr.height; addHeart(isFinite(fx)?fx:0.5,isFinite(fy)?fy:0.4);
-  petN++; if(petN===10){ for(let i=0;i<12;i++) addHeart(0.2+Math.random()*0.6,0.3+Math.random()*0.5,true); toast(`💖 ${cur.mname}이(가) 너를 주인으로 인정했다!`); sPop(4); vib([30,40,30]); markLoved(); } sVoice(cur); vib(15); const b=$('#bubble'); b.textContent=cur.voices[(voiceI++ + cur.no)%cur.voices.length]; const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); });
+$('#monCv').addEventListener('pointerdown',e=>{ e.preventDefault(); const cvr=$('#monCv').getBoundingClientRect(); petMon((e.clientX-cvr.left)/cvr.width,(e.clientY-cvr.top)/cvr.height); });
+function petMon(fx,fy){ poke=1; addHeart(isFinite(fx)?fx:0.5,isFinite(fy)?fy:0.4);
+  petN++; if(petN===10){ for(let i=0;i<12;i++) addHeart(0.2+Math.random()*0.6,0.3+Math.random()*0.5,true); toast(`💖 ${cur.mname}이(가) 너를 주인으로 인정했다!`); sPop(4); vib([30,40,30]); markLoved(); } sVoice(cur); vib(15); const b=$('#bubble'); b.textContent=cur.voices[(voiceI++ + cur.no)%cur.voices.length]; const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); }
+
+/* PC 키보드: 스페이스·엔터로 알 두드리기/쓰다듬기, Esc로 닫기 */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const on=(document.querySelector('.screen.on')||{}).id, k=e.key;
+  if(k==='Escape'){ if($('#saveOv').classList.contains('on')){ $('#saveOv').classList.remove('on'); e.preventDefault(); } else if(on==='dexS'){ $('#dexBack').click(); e.preventDefault(); } return; }
+  if($('#saveOv').classList.contains('on')) return;
+  const sp=k===' '||k==='Spacebar', en=k==='Enter';
+  if(on==='hatch'&&(sp||en)){ e.preventDefault(); if(e.repeat||performance.now()/1000-hatchStart<0.3) return; tapHatch(); return; }
+  if(on==='result'&&sp){ const t=document.activeElement; if(t&&/^(BUTTON|A|INPUT)$/.test(t.tagName)) return; e.preventDefault(); if(e.repeat) return; petMon(0.35+Math.random()*0.3,0.3+Math.random()*0.3); }
+});
+if(matchMedia('(pointer:fine)').matches){ const h=document.querySelector('#hatch .dim'); if(h) h.textContent='톡톡 두드리면 빨리 깨어나요 (스페이스바도 OK)'; const th=document.querySelector('.tapHint'); if(th) th.textContent='👆 클릭해서 쓰다듬기 (스페이스바도 OK)'; setTimeout(()=>{ if((document.querySelector('.screen.on')||{}).id==='home'&&!document.activeElement.closest('form')) $('#nameIn').focus({preventScroll:true}); },300); }
 
 /* 도감 기록 (기기 안에만) */
 function getDex(){ try{ const d=JSON.parse(localStorage.getItem('nm_dex')||'[]'); return Array.isArray(d)?d.filter(x=>x&&typeof x.k==='string'):[]; }catch(_){ return []; } }

@@ -25,7 +25,7 @@ p{margin:0;line-height:1.5;color:#d6d0f0}
 .dim{color:var(--dim);font-size:.88rem}
 canvas.stage{display:block;touch-action:manipulation;-webkit-touch-callout:none}
 #demoCv{width:min(62vw,240px);height:min(62vw,240px)}
-#demoName{font-weight:800;color:var(--acc);height:1.4em;font-size:1.05rem}
+#demoCv{cursor:pointer}#demoName{font-weight:800;color:var(--acc);height:1.4em;font-size:1.05rem}
 form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px}
 input{font:inherit;font-size:1.25rem;font-weight:700;text-align:center;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--fg);outline:none;user-select:text;-webkit-user-select:text}
 input:focus{border-color:var(--acc)}
@@ -396,7 +396,7 @@ function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); 
 /* ---------- 첫 화면 데모 ---------- */
 const DEMO=['감자','고양이','월요일','떡볶이','선생님','붕어빵','와이파이','지우개'];
 let demoI=0, demoG=makeGene(DEMO[0]), demoAt=0, demoPop=0;
-let typeG=null, typeAt=0, wasTyped=false;
+let typeG=null, typeAt=0, wasTyped=false, autoWob=0;
 function onType(){ if(friendName) return; const v=$('#nameIn').value.trim(); const now=performance.now()/1000;
   if(v){ $('#demoName').textContent=`"${v}"의 알… 안에 누가 있을까?`; if(now-typeAt>0.07){ typeAt=now; wobT=wobT.filter(x=>now-x<0.6); wobT.push(now); tone(520+((v.length*97)%7)*45,0.05,'triangle',0.05); } wasTyped=true; }
   else if(wasTyped){ wasTyped=false; $('#demoName').textContent=`"${DEMO[demoI]}" → ${demoG.mname}`; demoPop=1; } }
@@ -528,8 +528,9 @@ function loop(now){
   if(t>nextBlink){ blinkUntil=t+0.13; nextBlink=t+2+Math.random()*3; }
   const blink=t<blinkUntil?1:0;
   if($('#home').classList.contains('on')){
-    const typed=!friendName&&$('#nameIn').value.trim();
-    if(!typed&&wasTyped) onType();
+    const typed=$('#nameIn').value.trim();
+    if(friendName){ const tx=typed?`"${typed}"의 알… 톡 누르면 깨어나요 👆`:''; if(typed&&$('#demoName').textContent!==tx) $('#demoName').textContent=tx; if(typed&&t-autoWob>1.7&&!RM){ autoWob=t; wobT=wobT.filter(x=>t-x<0.6); wobT.push(t,t+0.18); } }
+    else if(!typed&&wasTyped) onType();
     if(typed){ demoAt=t; } else if(t-demoAt>2.4){ demoAt=t; if(t>1) demoNext(); }
     demoPop=Math.max(0,demoPop-dt*2.4);
     const {ctx,w,h}=fit($('#demoCv')); ctx.clearRect(0,0,w,h);
@@ -552,6 +553,7 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- 입력 ---------- */
+$('#demoCv').addEventListener('click',()=>{ if($('#nameIn').value.trim()) $('#nameForm').requestSubmit(); });
 $('#nameIn').addEventListener('input',onType);
 $('#nameForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#nameIn').value.trim(); if(!v){ toast('이름을 넣어줘! (별명도 OK)'); $('#nameIn').focus(); return; } $('#nameIn').blur(); fromFriend=!!friendName&&norm(v)===norm(friendName); startHatch(v); });
 $('#againBtn').addEventListener('click',()=>{ if(fromFriend){ shareMon(); return; } if(fromGrp){ show('grpS'); window.scrollTo(0,0); return; } $('#nameIn').value=''; show('home'); updDexBtn(); setTimeout(()=>$('#nameIn').focus(),50); });
@@ -701,7 +703,7 @@ $('#grpSave').addEventListener('click',()=>{ if(!grp||!grp.fin) return; const lv
 
 /* ---------- 친구가 보낸 링크 ---------- */
 try{ const n=new URLSearchParams(location.search).get('n'); if(n&&n.trim()){ const cut=x=>{ x=x.replace(/\uFFFD/g,'').trim().slice(0,12); return /[\uD800-\uDBFF]$/.test(x)?x.slice(0,-1):x; }; const nm=cut(n); if(nm){ friendName=nm; const fb=$('#friendBox'); const r=cut(new URLSearchParams(location.search).get('r')||''); if(r&&norm(r)!==norm(nm)) rival=r;
-  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#demoCv').style.display='none'; $('#demoName').style.display='none'; $('#nameIn').value=nm; renderIdeas(); } } }catch(_){}
+  fb.textContent=rival?`💌 "${nm}"의 답장 알 도착! "${rival}" 몬스터랑 궁합 보기`:`💌 친구가 보낸 알: "${nm}"`; fb.style.display='block'; $('#nameIn').value=nm; renderIdeas(); } } }catch(_){}
 
 window.__nm={makeGene,drawMon,drawCard,drawDexCard,norm};
 })();

@@ -370,6 +370,7 @@ function drawEgg(ctx,g,cx,cy,S,t,crack,glow){
 let wobT=[], tapCrack=0, chips=[]; function o_wob(t){ let a=0; wobT.forEach(w0=>{ const d=t-w0; if(d>0&&d<0.5) a+=Math.sin(d*28)*0.22*(1-d/0.5); }); return RM?0:a; }
 
 /* ---------- 캔버스 & 루프 ---------- */
+function fitSq(cv,cw){ const d=Math.min(2.5,window.devicePixelRatio||1); const w=Math.max(1,Math.round(cw*d)); if(cv.width!==w||cv.height!==w){cv.width=w;cv.height=w;} return {ctx:cv.getContext('2d'),w,h:w}; } // 격자 칸: 변형(확대 애니) 무시한 레이아웃 폭, 프레임당 한 번만 읽기
 function fit(cv){ const r=cv.getBoundingClientRect(); const d=Math.min(2.5,window.devicePixelRatio||1); const w=Math.round(r.width*d),h=Math.round(r.height*d); if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return {ctx:cv.getContext('2d'),w,h}; }
 
 /* ---------- 소리 ---------- */
@@ -659,18 +660,19 @@ function startGrp(){ const names=parseNames($('#grpTa').value); if(names.length<
   grp={items:names.map((nm,i)=>({nm,g:makeGene(nm),at:now+0.6+i*step,done:false})),t0:now,step,fin:false};
   // 도감에 전부 넣기 (처음 만난 등급 토스트는 생략)
   const d=getDex(); grp.items.forEach(it=>{ const k=norm(it.nm); if(!d.some(x=>x.k===k)) d.unshift({k,n:it.nm,r:it.g.rar.id}); }); putDex(d);
-  const gr=$('#grpGrid'); gr.innerHTML=''; $('#grpTop').innerHTML=''; $('#grpHint').textContent='톡 누르면 빨리 깨어나요'; $('#grpSave').style.visibility='hidden';
+  const gr=$('#grpGrid'); if(grpIO) grpIO.disconnect(); gr.innerHTML=''; $('#grpTop').innerHTML=''; $('#grpHint').textContent='톡 누르면 빨리 깨어나요'; $('#grpSave').style.visibility='hidden';
   grp.items.forEach(it=>{ const b=document.createElement('button'); b.className='tile egg'; const cv=document.createElement('canvas'); b.appendChild(cv);
     const em=document.createElement('em'); em.textContent=it.g.rar.label.split(' ')[0]; em.style.color=it.g.rar.id?it.g.rar.col:'#9d95c4'; b.appendChild(em);
     const t=document.createElement('b'); t.textContent=it.g.mname; b.appendChild(t); const o=document.createElement('span'); o.textContent=`"${it.nm}"`; b.appendChild(o);
     b.addEventListener('click',()=>{ if(!grp) return; if(!grp.fin){ grpRush(); return; } fromFriend=false; fromGrp=true; curName=it.nm; cur=it.g; revealAt=-9; $('#result').classList.remove('rv','hi'); renderResult(true); show('result'); poke=1; petN=dexLoved()?10:0; hearts=[]; updHint(); sCry(cur); window.scrollTo(0,0); });
-    it.el=b; it.cv=cv; gr.appendChild(b); });
+    it.el=b; it.cv=cv; gr.appendChild(b); if(grpIO) grpIO.observe(b); });
   $('#grpIn').hidden=true; $('#grpOut').hidden=false; window.scrollTo(0,0);
   if(RM) grp.items.forEach(it=>it.at=now);
 }
+const grpIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{ const it=grp&&grp.items.find(x=>x.el===e.target); if(it) it.vis=e.isIntersecting; })):null; // 화면 밖 알은 안 그림
 function grpRush(){ const now=performance.now()/1000; grp.items.forEach((it,i)=>{ if(!it.done) it.at=Math.min(it.at,now+0.05+i*0.03); }); }
 function grpPop(it,i){ it.done=true; it.el.classList.remove('egg'); it.el.classList.add('pop'); if(it.g.rar.id) it.el.style.borderColor=it.g.rar.col;
-  const {ctx,w}=fit(it.cv); ctx.clearRect(0,0,w,w); drawMon(ctx,it.g,w/2,w/2,w,1.2,{});
+  const {ctx,w}=fitSq(it.cv,it.cv.offsetWidth); ctx.clearRect(0,0,w,w); drawMon(ctx,it.g,w/2,w/2,w,1.2,{});
   const r=it.g.rar.id; tone(520+i%8*40,0.08,'triangle',0.16,0,900); if(r>=1) tone([0,880,1047,1319,1568][r],0.18,'sine',0.18,0.06); if(r>=3){ tone(2093,0.3,'sine',0.14,0.16); vib([20,30,20]); } }
 function grpFinish(){ grp.fin=true; const it=grp.items, n=it.length;
   const best=it.map((x,i)=>({x,i})).sort((a,b)=>(b.x.g.rar.id-a.x.g.rar.id)||(a.i-b.i))[0].x;
@@ -683,9 +685,10 @@ function grpFinish(){ grp.fin=true; const it=grp.items, n=it.length;
   const s=document.createElement('div'); s.className='gs'; s.textContent=`${n}마리 · `+RAR.map((r,i)=>cnt[i]?`${r.label.replace(/ \?\?\?/,'')} ${cnt[i]}`:'').filter(Boolean).join(' · '); top.appendChild(s);
   $('#grpHint').textContent='눌러서 자세히 보기 · 전부 내 도감에 들어갔어요'; $('#grpSave').style.visibility='';
   sPop(best.g.rar.id); vib(best.g.rar.id>=3?[60,40,120]:40); window.scrollTo({top:0,behavior:RM?'auto':'smooth'}); }
-function grpTick(t){ if(!grp||grp.fin) return; let all=true;
+function grpTick(t){ if(!grp||grp.fin) return; let all=true; const cw=grp.items[0].cv.offsetWidth;
   grp.items.forEach((it,i)=>{ if(it.done) return; if(t>=it.at){ grpPop(it,i); return; } all=false;
-    const {ctx,w}=fit(it.cv); ctx.clearRect(0,0,w,w); const left=it.at-t; const crack=left<0.5?1-left/0.5:0;
+    if(it.vis===false&&it.ld) return; const left0=it.at-t; if(left0>0.8&&it.ld&&t-it.ld<0.12) return; it.ld=t; // 차례 먼 알은 초당 8번만 (저사양 폰 버벅임 방지)
+    const {ctx,w}=fitSq(it.cv,cw); ctx.clearRect(0,0,w,w); const left=it.at-t; const crack=left<0.5?1-left/0.5:0;
     ctx.save(); if(!RM&&left<0.8){ ctx.translate(w/2,w*0.6); ctx.rotate(Math.sin(t*30+i)*0.12*(1-left/0.8)); ctx.translate(-w/2,-w*0.6); } drawEgg(ctx,it.g,w/2,w/2,w*1.1,t,crack,0); ctx.restore(); });
   if(all) grpFinish(); }
 $('#grpBtn').addEventListener('click',openGrp);

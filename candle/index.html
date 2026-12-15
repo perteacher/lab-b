@@ -134,13 +134,13 @@ const ROWS=[7,11,12,12,11,7]; // 앞줄(0) → 뒷줄(5)
 const PAL=['#ff8fb1','#8fd3ff','#ffe17a','#a8f0a0','#d2a8ff','#ffb27a','#ffffff'];
 let candles=[], smoke=[], pops=[], confetti=[];
 function newCake(){
-  candles=[]; smoke=[]; pops=[]; confetti=[];
+  candles=[]; smoke=[]; pops=[]; confetti=[]; party=0; partyOn=false;
   ROWS.forEach((n,k)=>{
     const v=0.8-k*0.32, wd=Math.sqrt(1-v*v)*0.86;
     for(let i=0;i<n;i++){
       const u=n===1?0:(-wd+2*wd*i/(n-1))+(Math.random()-.5)*0.04;
       candles.push({u,v:v+(Math.random()-.5)*0.05,k,col:PAL[Math.random()*PAL.length|0],
-        r:0.28+Math.random()*0.55, e:0, lit:true, ph:Math.random()*99, out:0, trick:false, tricked:0, relit:0, lean:0});
+        r:0.28+Math.random()*0.44, e:0, lit:true, ph:Math.random()*99, out:0, trick:false, tricked:0, relit:0, lean:0});
     }
   });
   // 장난 초 2개(가운데 앞쪽 줄 근처에서)
@@ -157,7 +157,7 @@ function litCount(){ let n=0; for(const c of candles) if(c.lit) n++; return n; }
 /* ---------- 그리기 ---------- */
 function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function drawScene(g,w,h,t,wind,sc){
-  const L=lay(w,h,sc), lit=litCount(), glow=lit/N;
+  const L=lay(w,h,sc), lit=litCount(), glow=Math.max(lit/N,party);
   // 방: 촛불이 많을수록 따뜻하게 밝음
   const bg=g.createRadialGradient(L.cx,L.cy,10,L.cx,L.cy,Math.max(w,h)*0.8);
   bg.addColorStop(0,`rgba(${90+120*glow|0},${50+70*glow|0},${40+20*glow|0},1)`);
@@ -187,20 +187,27 @@ function drawScene(g,w,h,t,wind,sc){
     g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=Math.max(1,ww*0.22);
     for(let s=1;s<4;s++){ const yy=y-hh*s/4; g.beginPath(); g.moveTo(x-ww/2,yy+ww*0.3); g.lineTo(x+ww/2,yy-ww*0.3); g.stroke(); }
     g.strokeStyle='#3a2a20'; g.lineWidth=Math.max(1,ww*0.18); g.beginPath(); g.moveTo(x,y-hh); g.lineTo(x+c.lean*ww*0.5,y-hh-ww*0.7); g.stroke();
+    if(!c.lit&&c.relit>0){ // 장난 초: 심지에 빨간 불씨가 남아 있음
+      const er=ww*(0.5+0.35*(1-c.relit/0.7)+(RM?0:0.15*Math.sin(t*40))), ey=y-hh-ww*0.7;
+      const eg=g.createRadialGradient(x,ey,0,x,ey,er*3); eg.addColorStop(0,'rgba(255,90,40,.9)'); eg.addColorStop(1,'rgba(255,60,30,0)'); g.fillStyle=eg; g.beginPath(); g.arc(x,ey,er*3,0,Math.PI*2); g.fill();
+      g.fillStyle='#ff6a3a'; g.beginPath(); g.arc(x,ey,er*0.7,0,Math.PI*2); g.fill(); }
     if(c.lit){
-      const fl=Math.sin(t*13+c.ph)*0.08+Math.sin(t*7.3+c.ph*2)*0.06;
+      const fv=c.flare>0&&!RM?c.flare/0.9:0;
+      const fl=1.6*fv+Math.sin(t*13+c.ph)*0.08+Math.sin(t*7.3+c.ph*2)*0.06;
       const pw=Math.min(1,c.e/c.r); // 꺼지기 직전일수록 작고 기울어짐
       const fs=ww*1.7*(1-0.55*pw)*(1+fl), fx=x+c.lean*ww*2.2, fy=y-hh-ww*0.6;
       const gl=g.createRadialGradient(fx,fy-fs,0,fx,fy-fs,fs*3.2); gl.addColorStop(0,'rgba(255,200,90,.45)'); gl.addColorStop(1,'rgba(255,160,60,0)');
       g.fillStyle=gl; g.beginPath(); g.arc(fx,fy-fs,fs*3.2,0,Math.PI*2); g.fill();
-      g.fillStyle='#ffb12e'; g.beginPath(); g.moveTo(fx,fy); g.quadraticCurveTo(fx-fs*0.75,fy-fs*0.9,fx+c.lean*fs*1.5,fy-fs*2.4*(1-0.3*pw)); g.quadraticCurveTo(fx+fs*0.75,fy-fs*0.9,fx,fy); g.fill();
+      g.fillStyle=c.flare>0?'#ff6fc0':'#ffb12e'; g.beginPath(); g.moveTo(fx,fy); g.quadraticCurveTo(fx-fs*0.75,fy-fs*0.9,fx+c.lean*fs*1.5,fy-fs*2.4*(1-0.3*pw)); g.quadraticCurveTo(fx+fs*0.75,fy-fs*0.9,fx,fy); g.fill();
       g.fillStyle='#fff3b0'; g.beginPath(); g.ellipse(fx+c.lean*fs*0.3,fy-fs*0.6,fs*0.3,fs*0.55,0,0,Math.PI*2); g.fill();
     }
   }
   // 연기
   for(const s of smoke){ const a=Math.max(0,1-s.a/s.life); g.fillStyle=`rgba(200,195,215,${0.45*a})`; g.beginPath(); g.arc(s.x*rx+cx,s.y*rx+cy,(2+s.a*7)*rx/180,0,Math.PI*2); g.fill(); }
   // 바람 결
-  if(wind>0.05){ g.strokeStyle=`rgba(200,230,255,${Math.min(0.35,wind*0.4)})`; g.lineWidth=2; g.lineCap='round';
+  if(wind>0.05&&mode==='finger'&&state==='blow'&&fPos&&g===ctx){ g.strokeStyle=`rgba(120,190,255,${Math.min(0.7,wind*0.8)})`; g.lineWidth=3; g.lineCap='round';
+    for(let i=0;i<3;i++){ const a=t*14+i*2.1, r=rx*(0.16+i*0.07); g.beginPath(); g.ellipse(fPos[0],fPos[1],r,r*0.6,0,a,a+1.5); g.stroke(); } }
+  else if(wind>0.05){ g.strokeStyle=`rgba(200,230,255,${Math.min(0.35,wind*0.4)})`; g.lineWidth=2; g.lineCap='round';
     for(let i=0;i<7;i++){ const yy=cy+bh+ry*1.6-((t*600*wind+i*97)%(ry*3.4)); const xx=cx+(i-3)*rx*0.28; g.beginPath(); g.moveTo(xx,yy); g.lineTo(xx+Math.sin(t*5+i)*6,yy-ry*0.6*wind-8); g.stroke(); } }
   // 글자 팝업
   g.textAlign='center'; for(const p of pops){ const a=Math.max(0,1-p.a/1.4); g.globalAlpha=a; g.font=`900 ${Math.max(13,rx*0.085)|0}px ${F}`; g.fillStyle='#000'; g.fillText(p.txt,p.x*rx+cx+1,p.y*rx+cy-p.a*30+1); g.fillStyle=p.col; g.fillText(p.txt,p.x*rx+cx,p.y*rx+cy-p.a*30); g.globalAlpha=1; }
@@ -220,6 +227,7 @@ function puff(){ if(!ac||muted) return; const now=ac.currentTime; if(now-lastPuf
   s.connect(f); f.connect(gn); gn.connect(master); s.start(now); s.stop(now+0.15); }
 function tone(fr,t0,d,type,v){ if(!ac||muted) return; const o=ac.createOscillator(), gn=ac.createGain(); o.type=type||'triangle'; o.frequency.value=fr; gn.gain.setValueAtTime(0.0001,t0); gn.gain.exponentialRampToValueAtTime(v||0.25,t0+0.02); gn.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0+d+0.05); }
 function sparkle(){ if(!ac) return; const t=ac.currentTime; [1318,1760,2093].forEach((f,i)=>tone(f,t+i*0.05,0.18,'sine',0.15)); }
+function giggle(){ if(!ac) return; const t=ac.currentTime; [880,740,880,740,988].forEach((f,i)=>tone(f,t+i*0.075,0.08,'square',0.06)); }
 function fanfare(kind){ if(!ac) return; const t=ac.currentTime+0.05;
   const seq=kind===2?[523,659,784,1047,784,1047]:kind===1?[392,523,659,784]:[392,330,262];
   seq.forEach((f,i)=>tone(f,t+i*0.12,kind===2&&i===seq.length-1?0.6:0.22,'triangle',0.22)); }
@@ -256,10 +264,14 @@ function micRms(){ if(!an) return 0; let s=0;
   return Math.sqrt(s/tbuf.length); }
 
 /* ---------- 손가락 ---------- */
-let fDist=0, fLast=null;
-cv.addEventListener('pointerdown',e=>{ fLast=[e.clientX,e.clientY]; ensureAudio(); });
-cv.addEventListener('pointermove',e=>{ if(mode!=='finger'||!fLast) return; if(e.pointerType==='mouse'&&!e.buttons) { fLast=[e.clientX,e.clientY]; } const dx=e.clientX-fLast[0], dy=e.clientY-fLast[1]; fDist+=Math.hypot(dx,dy); fLast=[e.clientX,e.clientY]; });
-addEventListener('pointerup',()=>{ fLast=null; }); addEventListener('pointercancel',()=>{ fLast=null; });
+let fDist=0, fLast=null, fId=null, fPos=null; // 한 손가락만 추적(두 손가락 사이를 오간 거리가 바람이 되지 않게)
+cv.addEventListener('pointerdown',e=>{ fId=e.pointerId; fLast=[e.clientX,e.clientY]; fPos=fLast; ensureAudio(); });
+cv.addEventListener('pointermove',e=>{ if(mode!=='finger'||!fLast||e.pointerId!==fId) return; fDist+=Math.hypot(e.clientX-fLast[0],e.clientY-fLast[1]); fLast=[e.clientX,e.clientY]; fPos=fLast; });
+function fUp(e){ if(e.pointerId===fId){ fLast=null; fId=null; } }
+addEventListener('pointerup',fUp); addEventListener('pointercancel',fUp);
+function fingerPower(sp){ return Math.pow(Math.max(0,Math.min(1,sp/(Math.min(W,H)*9))),0.5); }
+// 손가락 위치를 케이크 좌표로(문지르는 건 불꽃 높이라 초 길이만큼 아래로 보정)
+function fingerUV(){ if(!fPos) return null; const L=lay(W,H); return {u:(fPos[0]-L.cx)/L.rx, v:(fPos[1]+L.rx*0.2-L.cy)/(L.ry*0.92)}; }
 
 /* ---------- 게임 상태 ---------- */
 let state='title', mode='mic', wS=0, breath=0, quiet=0, ambient=[], floorR=0.01, calib=0, waitT=0, afterT=0, tricks=0, result=null;
@@ -290,9 +302,14 @@ function reset(){
   newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; taunts=[]; fDist=0; waitT=0; afterT=0;
   $('#muteBtn').hidden=true; $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
   if(mode==='mic'){ state='calib'; calib=0; ambient=[]; setMsg('🤫 주변 소리 듣는 중…<small>잠깐만 조용히!</small>'); }
-  else { state='wait'; setMsg('👆 케이크 위를 마구 문질러서 바람!<small>문지르기 시작하면 숨이 줄어들어요 (3초)</small>'); }
+  else { state='wait'; setMsg('👆 촛불 위를 구석구석 빠르게 문질러!<small>손가락 근처 초부터 꺼져요 · 딱 3초</small>'); }
 }
 function updCnt(){ $('#cnt').innerHTML=`🕯️ ${litCount()} <small>남음</small>`; }
+// 60개 전부: 잠깐 깜깜 → 방 불이 탁! 켜지며 색종이
+let party=0, partyOn=false;
+function startParty(){ partyOn=true; if(RM) party=1; setMsg('🎉 60개 전부 껐다!!!<small>한 숨에! 진짜로!</small>'); fanfare(2);
+  if(navigator.vibrate) try{ navigator.vibrate([60,40,60,40,120]); }catch(_){}
+  if(!RM) for(let i=0;i<120;i++){ const L=i%2; confetti.push({x:L?1.02:-0.02,y:0.55+Math.random()*0.15,vx:(L?-1:1)*(0.15+Math.random()*0.6),vy:-0.5-Math.random()*0.7,g:1.1,r:Math.random()*6,vr:(Math.random()-.5)*10,col:PAL[i%PAL.length]}); } }
 function endBreath(){
   state='after'; afterT=0; pops=[]; windSound(0); learnMic();
   // 끝까지 버틴 초: 꺼지기 직전까지 갔던 순서로 최대 2개가 한마디
@@ -326,20 +343,20 @@ function showResult(){
   $('#rChips').innerHTML=chips.join('');
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
-  fanfare(n===N?2:n>=25?1:0);
-  if(n===N&&!RM) for(let i=0;i<90;i++) confetti.push({x:Math.random(),y:-Math.random()*0.5,vx:(Math.random()-.5)*0.1,vy:0.15+Math.random()*0.25,r:Math.random()*6,vr:(Math.random()-.5)*8,col:PAL[i%PAL.length]});
-  if(navigator.vibrate&&n===N) try{ navigator.vibrate([60,40,60,40,120]); }catch(_){}
+  if(n<N) fanfare(n>=25?1:0);
 }
 
 /* ---------- 바람 → 초 ---------- */
 function applyWind(dt,w){
+  const fp=mode==='finger'&&state==='blow'?fingerUV():null; // 손가락 모드: 문지르는 곳 근처에 바람이 셈
   for(const c of candles){
     if(c.hop>0) c.hop-=dt;
-    const reach=1-c.k*0.14, side=1-0.22*Math.abs(c.u), local=w*reach*side;
+    const reach=1-c.k*0.14, side=1-0.22*Math.abs(c.u), local=fp?w*(1-c.k*0.04)*(0.27+2.8*Math.exp(-((c.u-fp.u)**2+((c.v-fp.v)*0.75)**2)/0.085)):w*reach*side;
+    if(c.flare>0) c.flare-=dt;
     c.lean+=((local*(c.u>=0?1:-1)*0.6+(Math.random()-.5)*local*1.2)-c.lean)*Math.min(1,dt*10);
-    if(!c.lit){ if(c.trick&&c.tricked===1&&c.relit>0){ c.relit-=dt; if(c.relit<=0){ c.lit=true; c.e=0; c.r*=0.8; c.tricked=2; tricks++; pops.push({x:c.u,y:c.v*0.34*0.92-0.3,txt:'😈 다시 켜짐!',col:'#ffb0e0',a:0}); sparkle(); updCnt(); } } continue; }
+    if(!c.lit){ if(c.trick&&c.tricked===1&&c.relit>0){ c.relit-=dt; if(c.relit<=0){ c.lit=true; c.e=0; c.r*=0.8; c.tricked=2; tricks++; c.flare=0.9; c.hop=0.5; if(state!=='blow'||mode!=='mic') giggle(); pops.push({x:c.u,y:c.v*0.34*0.92-0.3,txt:tricks>1?'😈 나도 부활~!':'😈 속았지?!',col:'#ffb0e0',a:0}); if(state==='blow'&&mode==='mic') sparkle(); if(navigator.vibrate) try{ navigator.vibrate(40); }catch(_){} updCnt(); } } continue; }
     const eff=Math.max(0,local-0.14);
-    if(eff>0) c.e+=eff*dt; else c.e=Math.max(0,c.e-dt*0.25);
+    if(eff>0) c.e+=eff*dt; else c.e=Math.max(0,c.e-dt*(fp?0.06:0.25));
     if(c.e>=c.r){ c.lit=false; c.e=0; puff(); for(let i=0;i<5;i++) smoke.push({x:c.u,y:c.v*0.34*0.92-0.26,vx:(Math.random()-.5)*0.05,a:0,life:1+Math.random()*0.8});
       if(c.trick&&c.tricked===0){ c.tricked=1; c.relit=0.7; }
       updCnt(); }
@@ -364,7 +381,7 @@ function frame(now){
   } else if(state==='wait'||state==='blow'){
     let raw=0;
     if(mode==='mic'){ const r=micRms(); raw=micPower(r,dt); setLvl(raw); }
-    else { const sp=fDist/dt; fDist=0; raw=Math.max(0,Math.min(1,sp/(Math.min(W,H)*5))); }
+    else { const sp=fDist/dt; fDist=0; raw=fingerPower(sp); }
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
       waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; setMsg(''); }
@@ -379,12 +396,15 @@ function frame(now){
   } else if(state==='after'){
     afterT+=dt; applyWind(dt,0);
     for(const q of taunts) if(!q.done&&afterT>=q.at){ q.done=true; if(q.c.lit){ pops.push({x:Math.max(-0.65,Math.min(0.65,q.c.u)),y:q.c.v*0.34*0.92-0.32,txt:q.txt,col:'#fff3b0',a:0}); q.c.hop=0.5; if(ac) tone(740,ac.currentTime,0.12,'sine',0.12); } }
-    if(afterT>(taunts.length?1.9:1.3)) { setMsg(''); showResult(); }
+    const all=litCount()===0&&!candles.some(c=>c.relit>0);
+    if(all&&!partyOn){ if(afterT<0.8) setMsg('…'); else startParty(); }
+    if(afterT>(partyOn?3:all?9:taunts.length?1.9:1.3)) { setMsg(''); showResult(); }
   } else if(state==='result'){ applyWind(dt,0); }
+  if(partyOn) party=Math.min(1,party+dt*5);
   // 입자
   for(const s of smoke){ s.a+=dt; s.y-=dt*0.18; s.x+=s.vx*dt+Math.sin(s.a*3)*0.002; } smoke=smoke.filter(s=>s.a<s.life);
   for(const p of pops) p.a+=dt; pops=pops.filter(p=>p.a<1.4);
-  for(const c of confetti){ c.x+=c.vx*dt; c.y+=c.vy*dt; c.r+=c.vr*dt; } confetti=confetti.filter(c=>c.y<1.1);
+  for(const c of confetti){ if(c.g) c.vy=Math.min(0.35,c.vy+c.g*dt); c.x+=c.vx*dt; c.y+=c.vy*dt; c.r+=c.vr*dt; } confetti=confetti.filter(c=>c.y<1.1);
   ctx.setTransform(DPR,0,0,DPR,0,0); drawScene(ctx,W,H,T,w);
   requestAnimationFrame(frame);
 }

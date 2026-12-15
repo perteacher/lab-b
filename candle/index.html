@@ -43,14 +43,17 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
 .best{font-size:.9rem;color:#c8f08a;font-weight:800;margin:-4px 0 10px}
 .friend{background:#3a1f4d;border:2px solid #ff8fc8;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-weight:800;font-size:.95rem;line-height:1.45}
 .back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;color:#bfb3d8;text-decoration:none;font-size:.85rem;font-weight:800;background:#00000055;padding:6px 10px;border-radius:99px}
-.big{font-size:3.6rem;font-weight:900;line-height:1;margin:0}
+.big{font-size:3.6rem;font-weight:900;line-height:1;margin:0;text-shadow:0 2px 14px #140d1f,0 0 5px #140d1f}
 .big small{font-size:1.4rem;opacity:.6}
-.ttl{font-size:1.5rem;font-weight:900;margin:8px 0 4px}
-.cmt{color:#d6cdea;margin:0 0 6px;line-height:1.45}
+.ttl{font-size:1.5rem;font-weight:900;margin:8px 0 4px;text-shadow:0 1px 8px #140d1f,0 0 4px #140d1f}
+.cmt{text-shadow:0 0 6px #140d1f,0 0 3px #140d1f;color:#d6cdea;margin:0 0 6px;line-height:1.45}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 4px}
 .chip{font-size:.8rem;font-weight:800;padding:5px 10px;border-radius:99px;background:#2a2140;color:#e6dcff}
 .chip.win{background:#1f4a2c;color:#b8ffcc}.chip.lose{background:#4a1f2c;color:#ffc0cf}
 .mode{background:none;border:0;color:#bfb3d8;font-family:inherit;font-weight:800;font-size:.85rem;margin-top:12px;text-decoration:underline;cursor:pointer}
+.mute{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;border:0;color:#fff;font-size:1.05rem;background:#00000055;width:40px;height:36px;border-radius:99px;font-family:inherit;cursor:pointer}
+.mute[hidden]{display:none}
+.rows{font-size:1.15rem;letter-spacing:2px;margin:4px 0 2px;white-space:nowrap}.rows small{font-size:.75rem;color:#9488ad;font-weight:700;letter-spacing:0}
 .toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:99px;font-weight:800;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:9}
 .toast.on{opacity:1}
 #saveOv{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:8;text-align:center}
@@ -60,7 +63,7 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
 #saveOv a{color:#ffd75e;font-weight:800}
 #copyBox{width:100%;margin-top:8px;border-radius:10px;border:0;padding:10px;font-size:.85rem;display:none;-webkit-user-select:text;user-select:text}
 @media (max-height:600px){h1{font-size:1.5rem}.lead{font-size:.9rem;margin-bottom:8px}.btn{padding:12px;font-size:1.05rem;margin-top:8px}.big{font-size:2.8rem}.ttl{font-size:1.25rem}}
-@media (orientation:landscape) and (max-height:500px){.ov{justify-content:center;align-items:flex-end;background:linear-gradient(90deg,transparent 40%,#140d1fe6 58%)}.box{max-width:340px}}
+@media (orientation:landscape) and (max-height:500px){.ov{justify-content:center;align-items:flex-end;background:linear-gradient(90deg,transparent 40%,#140d1fe6 58%)}.box{max-width:340px}.mute{right:auto;left:100px}.btn{padding:10px}.btn.sub{padding:9px}.mode{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -72,6 +75,8 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
   <div class="lvl" id="lvlW" title="마이크 소리"><i id="lvl"></i></div>
 </div>
 <div class="msg" id="msg"></div>
+
+<button class="mute" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
 
 <!-- 시작 -->
 <div class="ov" id="titleOv">
@@ -93,6 +98,7 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
     <p class="big" id="rNum">0<small>/60</small></p>
     <div class="ttl" id="rTitle"></div>
     <p class="cmt" id="rCmt"></p>
+    <div class="rows" id="rRows"></div>
     <div class="chips" id="rChips"></div>
     <button class="btn" id="againBtn">🔁 한 숨 더!</button>
     <div class="row">
@@ -175,7 +181,7 @@ function drawScene(g,w,h,t,wind,sc){
   // 초
   const ch=rx*0.2, cw=Math.max(3,rx*0.036);
   for(const c of candles){
-    const x=cx+c.u*rx, y=cy+c.v*ry*0.92, sc=0.82+0.18*(c.v+1)/2, hh=ch*sc, ww=cw*sc;
+    const x=cx+c.u*rx, hp=c.hop>0&&!RM?Math.abs(Math.sin(c.hop*12.6))*ch*0.25:0, y=cy+c.v*ry*0.92-hp, sc=0.82+0.18*(c.v+1)/2, hh=ch*sc, ww=cw*sc;
     g.fillStyle='rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x,y,ww*1.1,ww*0.45,0,0,Math.PI*2); g.fill();
     g.fillStyle=c.col; rr(g,x-ww/2,y-hh,ww,hh,ww*0.3); g.fill();
     g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=Math.max(1,ww*0.22);
@@ -202,14 +208,15 @@ function drawScene(g,w,h,t,wind,sc){
 }
 
 /* ---------- 소리 (Web Audio) ---------- */
-let ac=null, master=null, muted=false;
-function ensureAudio(){ if(!ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; ac=new A(); master=ac.createGain(); master.gain.value=0.5; master.connect(ac.destination);} if(ac.state==='suspended') ac.resume(); return ac; }
+let ac=null, master=null, muted=false; try{ muted=localStorage.getItem('cdl_mute')==='1'; }catch(_){}
+function ensureAudio(){ if(!ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; ac=new A(); master=ac.createGain(); master.gain.value=0.5; master.connect(ac.destination);} if(ac.state!=='running'){ const pr=ac.resume(); if(pr&&pr.catch) pr.catch(()=>{}); } return ac; }
 let noiseBuf=null;
 function noise(){ if(!noiseBuf){ noiseBuf=ac.createBuffer(1,ac.sampleRate*0.3,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } return noiseBuf; }
 let lastPuff=0;
 function puff(){ if(!ac||muted) return; const now=ac.currentTime; if(now-lastPuff<0.035) return; lastPuff=now;
   const s=ac.createBufferSource(); s.buffer=noise(); const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900+Math.random()*900; f.Q.value=0.8;
-  const gn=ac.createGain(); gn.gain.setValueAtTime(0.0001,now); gn.gain.exponentialRampToValueAtTime(0.35,now+0.01); gn.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
+  const pv=mode==='mic'?0.1:0.35; // 🎤 모드: 효과음이 마이크로 되돌아와 '바람'으로 잡히지 않게 작게
+  const gn=ac.createGain(); gn.gain.setValueAtTime(0.0001,now); gn.gain.exponentialRampToValueAtTime(pv,now+0.01); gn.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
   s.connect(f); f.connect(gn); gn.connect(master); s.start(now); s.stop(now+0.15); }
 function tone(fr,t0,d,type,v){ if(!ac||muted) return; const o=ac.createOscillator(), gn=ac.createGain(); o.type=type||'triangle'; o.frequency.value=fr; gn.gain.setValueAtTime(0.0001,t0); gn.gain.exponentialRampToValueAtTime(v||0.25,t0+0.02); gn.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0+d+0.05); }
 function sparkle(){ if(!ac) return; const t=ac.currentTime; [1318,1760,2093].forEach((f,i)=>tone(f,t+i*0.05,0.18,'sine',0.15)); }
@@ -233,6 +240,16 @@ async function startMic(){
   }
 }
 function stopMic(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; an=null; } }
+// 폰마다 마이크 소리 크기가 달라서: 이 폰에서 들은 '제일 센 후~'(micPk)를 기준으로 세기를 맞춤
+let micPk=0, rEma=0, rPk=0; try{ const v=parseFloat(localStorage.getItem('cdl_mic')); if(v>0.01&&v<1) micPk=v; }catch(_){}
+function micPower(r,dt){
+  const thr=Math.max(0.012,Math.min(0.08,floorR*2.5));
+  rEma+=(r-rEma)*ease(0.2,dt); rPk=Math.max(rPk,rEma);
+  const full=Math.max(0.045,Math.min(0.4,(micPk?Math.max(micPk,rPk):Math.min(rPk,0.275))*0.8));
+  return Math.pow(Math.max(0,Math.min(1,(r-thr)/Math.max(0.03,full-thr))),0.8);
+}
+function learnMic(){ if(mode!=='mic'||breath<0.6||rPk<0.02) return; micPk=micPk?Math.max(rPk,micPk*0.85+rPk*0.15):rPk; try{ localStorage.setItem('cdl_mic',micPk.toFixed(4)); }catch(_){} }
+function ease(a,dt){ return 1-Math.pow(1-a,dt*60); } // 60·120Hz 화면에서 같은 빠르기
 function micRms(){ if(!an) return 0; let s=0;
   if(an.getFloatTimeDomainData){ an.getFloatTimeDomainData(tbuf); for(let i=0;i<tbuf.length;i++) s+=tbuf[i]*tbuf[i]; }
   else { an.getByteTimeDomainData(bbuf); for(let i=0;i<bbuf.length;i++){ const x=(bbuf[i]-128)/128; s+=x*x; } }
@@ -254,9 +271,9 @@ function showTitle(){
   state='title'; $('#titleOv').hidden=false; $('#resOv').hidden=true; $('#hud').classList.add('off'); setMsg('');
   const b=Math.max(best.mic,best.finger); if(b){ $('#bestLine').textContent=`🏅 내 최고 한 숨 ${b}개`; $('#bestLine').hidden=false; }
   if(fr){ $('#friend').innerHTML=`💌 친구는 한 숨에 <b>${fr.c}개</b> 껐대 (${fr.m==='finger'?'👆':'🎤'})<br>이길 수 있어?`; $('#friend').hidden=false; }
-  newCake(); demo=true;
+  newCake(); for(const c of candles) c.trick=false; demo=true;
 }
-let demo=true;
+let demo=true, demoT=0;
 async function begin(m){
   mode=m; ensureAudio(); demo=false;
   $('#titleOv').hidden=true; $('#resOv').hidden=true; $('#copyBox').style.display='none';
@@ -270,15 +287,23 @@ async function begin(m){
   reset();
 }
 function reset(){
-  newCake(); wS=0; breath=0; quiet=0; tricks=0; fDist=0; waitT=0; afterT=0;
-  $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
+  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; taunts=[]; fDist=0; waitT=0; afterT=0;
+  $('#muteBtn').hidden=true; $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
   if(mode==='mic'){ state='calib'; calib=0; ambient=[]; setMsg('🤫 주변 소리 듣는 중…<small>잠깐만 조용히!</small>'); }
   else { state='wait'; setMsg('👆 케이크 위를 마구 문질러서 바람!<small>문지르기 시작하면 숨이 줄어들어요 (3초)</small>'); }
 }
 function updCnt(){ $('#cnt').innerHTML=`🕯️ ${litCount()} <small>남음</small>`; }
 function endBreath(){
-  state='after'; afterT=0; setMsg(''); windSound(0);
+  state='after'; afterT=0; pops=[]; windSound(0); learnMic();
+  // 끝까지 버틴 초: 꺼지기 직전까지 갔던 순서로 최대 2개가 한마디
+  const lv=candles.filter(c=>c.lit).sort((a,b)=>b.e/b.r-a.e/a.r), lines=LINES.slice(); taunts=[];
+  if(lv.length&&lv.length<N){ const a=lv[0], b=lv.find(c=>Math.abs(c.u-a.u)>0.85);
+    [a,b].forEach((c,i)=>{ if(c) taunts.push({c,at:0.3+i*0.45,txt:lv.length===1?'🔥 나 혼자 남았다!!':lines.splice(Math.random()*lines.length|0,1)[0]}); }); }
 }
+let taunts=[];
+const LINES=['휴~ 살았다','메롱 😝','간지러워 ㅋㅋ','아직 안 꺼졌지롱','더 세게 해봐~','방금 좀 위험했어','버텼다!! 💪','시원하네~'];
+// 앞줄→뒷줄: 💨 다 끔 / 🕯️ 절반 넘게 끔 / 🔥 아직 활활
+function rowLine(){ return ROWS.map((n,k)=>{ const l=candles.filter(c=>c.k===k&&c.lit).length; return l===0?'💨':l<n/2?'🕯️':'🔥'; }).join(''); }
 const TITLES=[
   [0,'🫥 무풍지대',['케이크는 아무 일 없었다는 듯 타오르는 중…','혹시 숨 참기 대회였나요?']],
   [1,'🍃 산들바람',['촛불들이 살짝 간지러워했어요','봄바람처럼 부드러운 한 숨']],
@@ -292,15 +317,15 @@ function titleOf(n){ let t=TITLES[0]; for(const x of TITLES) if(n>=x[0]) t=x; re
 function showResult(){
   state='result'; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
-  result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev};
-  $('#rNum').innerHTML=`${n}<small>/60</small>`; $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt;
+  result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
+  $('#rNum').innerHTML=`${n}<small>/60</small>`; $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
   const chips=[]; chips.push(`<span class="chip">${mode==='mic'?'🎤 불어서':'👆 손가락'}</span>`);
   if(isBest&&prev>0) chips.push(`<span class="chip win">🏅 최고 기록! (+${n-prev})</span>`); else if(!isBest&&prev>0) chips.push(`<span class="chip">🏅 내 최고 ${prev}</span>`);
   if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
   if(fr){ const d=n-fr.c; chips.push(`<span class="chip ${d>0?'win':d<0?'lose':''}">💌 친구 ${fr.c} vs 나 ${n} → ${d>0?'이겼다!':d<0?'졌다…':'무승부'}</span>`); }
   $('#rChips').innerHTML=chips.join('');
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
-  $('#resOv').hidden=false; $('#hud').classList.add('off');
+  $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
   fanfare(n===N?2:n>=25?1:0);
   if(n===N&&!RM) for(let i=0;i<90;i++) confetti.push({x:Math.random(),y:-Math.random()*0.5,vx:(Math.random()-.5)*0.1,vy:0.15+Math.random()*0.25,r:Math.random()*6,vr:(Math.random()-.5)*8,col:PAL[i%PAL.length]});
   if(navigator.vibrate&&n===N) try{ navigator.vibrate([60,40,60,40,120]); }catch(_){}
@@ -309,6 +334,7 @@ function showResult(){
 /* ---------- 바람 → 초 ---------- */
 function applyWind(dt,w){
   for(const c of candles){
+    if(c.hop>0) c.hop-=dt;
     const reach=1-c.k*0.14, side=1-0.22*Math.abs(c.u), local=w*reach*side;
     c.lean+=((local*(c.u>=0?1:-1)*0.6+(Math.random()-.5)*local*1.2)-c.lean)*Math.min(1,dt*10);
     if(!c.lit){ if(c.trick&&c.tricked===1&&c.relit>0){ c.relit-=dt; if(c.relit<=0){ c.lit=true; c.e=0; c.r*=0.8; c.tricked=2; tricks++; pops.push({x:c.u,y:c.v*0.34*0.92-0.3,txt:'😈 다시 켜짐!',col:'#ffb0e0',a:0}); sparkle(); updCnt(); } } continue; }
@@ -325,17 +351,21 @@ let last=performance.now(), T=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now; T+=dt;
   let w=0;
-  if(state==='title'&&demo){ // 데모: 가끔 바람이 불어 촛불이 흔들림(끄지는 않음)
-    const g=Math.max(0,Math.sin(T*0.9))**6*0.6; for(const c of candles){ const l=g*(1-c.k*0.13); c.lean+=((l*(c.u>=0?1:-1)*0.6+(Math.random()-.5)*l)-c.lean)*Math.min(1,dt*8); c.e=c.r*0.5*l; } w=g;
+  if(state==='title'&&demo){ // 데모
+    if(RM){ for(const c of candles) c.lean=0; }
+    else { // 5.5초 고리: 일렁임 → 후~ → 앞줄부터 꺼짐 → 다시 붙음
+      demoT+=dt; w=demoT>1.2&&demoT<2.7?0.85*Math.sin((demoT-1.2)/1.5*Math.PI):0; applyWind(dt,w);
+      if(demoT>4){ for(const c of candles) if(!c.lit&&demoT>4+(c.u+1)*0.4){ c.lit=true; c.e=0; } }
+      if(demoT>5.5) demoT=0; }
   } else if(state==='calib'){
-    ambient.push(micRms()); calib+=dt; setLvl(ambient[ambient.length-1]);
+    ambient.push(micRms()); calib+=dt; setLvl(ambient[ambient.length-1]/0.3);
     if(calib>0.7){ const s=ambient.slice().sort((a,b)=>a-b); floorR=s[s.length>>1]; state='wait'; waitT=0;
       setMsg(`💨 폰 아래쪽 마이크에 대고 후~~~!<small>딱 한 숨, 최대 4초</small>`); }
   } else if(state==='wait'||state==='blow'){
     let raw=0;
-    if(mode==='mic'){ const r=micRms(); setLvl(r); const thr=Math.max(0.012,Math.min(0.08,floorR*2.5)); raw=Math.max(0,Math.min(1,(r-thr)/0.22)); raw=Math.pow(raw,0.8); }
+    if(mode==='mic'){ const r=micRms(); raw=micPower(r,dt); setLvl(raw); }
     else { const sp=fDist/dt; fDist=0; raw=Math.max(0,Math.min(1,sp/(Math.min(W,H)*5))); }
-    wS+=(raw-wS)*(raw>wS?(mode==='mic'?0.5:0.25):0.12);
+    wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
       waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; setMsg(''); }
       else if(waitT>10&&!/alt/.test($('#msg').innerHTML)){ setMsg(mode==='mic'?'🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small><button class="alt" id="altB">👆 손가락으로 할래</button>':'👆 화면을 빠르게 문질러 봐!'); const b=$('#altB'); if(b) b.onclick=()=>begin('finger'); }
@@ -344,10 +374,12 @@ function frame(now){
       w=wS; breath+=dt; applyWind(dt,w); windSound(w);
       $('#gauge').style.transform=`scaleX(${Math.max(0,1-breath/BREATH[mode])})`;
       if(wS<0.06) quiet+=dt; else quiet=0;
-      if(litCount()===0||breath>=BREATH[mode]||(quiet>0.45&&breath>0.3)){ if(breath>=BREATH[mode]) setMsg('😮‍💨 숨 끝!'); endBreath(); }
+      if((litCount()===0&&!candles.some(c=>c.relit>0))||breath>=BREATH[mode]||(quiet>0.45&&breath>0.3)){ if(breath>=BREATH[mode]) setMsg('😮‍💨 숨 끝!'); endBreath(); }
     }
   } else if(state==='after'){
-    afterT+=dt; applyWind(dt,0); if(afterT>1.3) { setMsg(''); showResult(); }
+    afterT+=dt; applyWind(dt,0);
+    for(const q of taunts) if(!q.done&&afterT>=q.at){ q.done=true; if(q.c.lit){ pops.push({x:Math.max(-0.65,Math.min(0.65,q.c.u)),y:q.c.v*0.34*0.92-0.32,txt:q.txt,col:'#fff3b0',a:0}); q.c.hop=0.5; if(ac) tone(740,ac.currentTime,0.12,'sine',0.12); } }
+    if(afterT>(taunts.length?1.9:1.3)) { setMsg(''); showResult(); }
   } else if(state==='result'){ applyWind(dt,0); }
   // 입자
   for(const s of smoke){ s.a+=dt; s.y-=dt*0.18; s.x+=s.vx*dt+Math.sin(s.a*3)*0.002; } smoke=smoke.filter(s=>s.a<s.life);
@@ -356,7 +388,7 @@ function frame(now){
   ctx.setTransform(DPR,0,0,DPR,0,0); drawScene(ctx,W,H,T,w);
   requestAnimationFrame(frame);
 }
-function setLvl(r){ $('#lvl').style.height=Math.min(100,r/0.3*100)+'%'; }
+function setLvl(r){ $('#lvl').style.height=Math.min(100,r*100)+'%'; }
 requestAnimationFrame(frame);
 
 // 화면 벗어나면 그 판은 무효 → 다시
@@ -369,7 +401,7 @@ $('#againBtn').addEventListener('click',()=>{ $('#resOv').hidden=true; $('#copyB
 $('#modeBtn').addEventListener('click',()=>begin(mode==='mic'?'finger':'mic'));
 let tt=0; function toast(s){ const e=$('#toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('on'),2200); }
 const URLB='https://perteacher.github.io/lab-b/candle/';
-function shareText(){ const r=result; return `🎂 한 숨에 촛불 ${r.n}/60개 껐다! ${r.title}\n${r.mode==='mic'?'🎤 불어서':'👆 손가락으로'}${r.tricks?' · 😈 장난 초에 당함':''}\n너는 몇 개? 👉 ${URLB}?c=${r.n}&m=${r.mode==='mic'?'m':'f'}`; }
+function shareText(){ const r=result; return `🎂 한 숨에 촛불 ${r.n}/60개 껐다! ${r.title}\n앞 ${r.rows} 뒤\n${r.mode==='mic'?'🎤 불어서':'👆 손가락으로'}${r.tricks?' · 😈 장난 초에 당함':''}\n너는 몇 개? 👉 ${URLB}?c=${r.n}&m=${r.mode==='mic'?'m':'f'}`; }
 $('#shareBtn').addEventListener('click',async()=>{
   const txt=shareText();
   try{ if(navigator.share&&!INAPP){ await navigator.share({text:txt}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
@@ -386,8 +418,10 @@ function drawCard(){
   g.font=`900 200px ${F}`; g.fillStyle='#ffd75e'; const ns=String(result.n); g.fillText(ns,Wc/2-50,1035); const nw=g.measureText(ns).width;
   g.font=`900 70px ${F}`; g.fillStyle='#9488ad'; g.textAlign='left'; g.fillText('/60',Wc/2-50+nw/2+10,1035); g.textAlign='center';
   g.fillStyle='#fff'; g.font=`900 64px ${F}`; g.fillText(result.title,Wc/2,1125);
-  g.fillStyle='#d6cdea'; g.font=`700 36px ${F}`; g.fillText(`${result.mode==='mic'?'🎤 딱 한 숨에':'👆 손가락 바람으로'}${result.tricks?'  ·  😈 장난 초 부활 ×'+result.tricks:''}`,Wc/2,1185);
-  g.fillStyle='#9d95c4'; g.font=`700 30px ${F}`; g.fillText('너는 몇 개? 👉 perteacher.github.io/lab-b/candle',Wc/2,Hc-60);
+  g.fillStyle='#d6cdea'; g.font=`700 36px ${F}`; g.fillText(`${result.mode==='mic'?'🎤 딱 한 숨에':'👆 손가락 바람으로'}${result.tricks?'  ·  😈 장난 초 부활 ×'+result.tricks:''}`,Wc/2,1180);
+  g.font=`900 46px ${F}`; g.fillStyle='#fff'; g.fillText(result.rows,Wc/2,1243); const rw=g.measureText(result.rows).width/2+16;
+  g.font=`700 28px ${F}`; g.fillStyle='#9488ad'; g.textAlign='right'; g.fillText('앞줄',Wc/2-rw,1240); g.textAlign='left'; g.fillText('뒷줄',Wc/2+rw,1240); g.textAlign='center';
+  g.fillStyle='#9d95c4'; g.font=`700 30px ${F}`; g.fillText('너는 몇 개? 👉 perteacher.github.io/lab-b/candle',Wc/2,Hc-45);
   return c;
 }
 const UA=navigator.userAgent||'';
@@ -406,6 +440,9 @@ $('#saveBtn').addEventListener('click',()=>{
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('결과를 저장했어 📸');
   },'image/png');
 });
+function drawMute(){ $('#muteBtn').textContent=muted?'🔇':'🔊'; }
+$('#muteBtn').addEventListener('click',()=>{ muted=!muted; drawMute(); try{ localStorage.setItem('cdl_mute',muted?'1':'0'); }catch(_){} toast(muted?'소리 껐어 🔇':'소리 켰어 🔊'); $('#muteBtn').blur(); });
+drawMute();
 // PC: 결과 화면에서 스페이스 = 한 숨 더
 addEventListener('keydown',e=>{ if(e.code==='Space'&&state==='result'&&!e.repeat){ e.preventDefault(); $('#againBtn').click(); } });
 document.addEventListener('contextmenu',e=>{ if(e.target===cv) e.preventDefault(); });

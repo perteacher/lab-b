@@ -20,8 +20,8 @@ html,body{margin:0;height:100%;background:#140d1f;color:#fff;font-family:system-
 .hud.off{opacity:0}
 .cnt{font-weight:900;font-size:1.35rem;white-space:nowrap;text-shadow:0 2px 6px #000}
 .cnt small{font-size:.8rem;opacity:.7;font-weight:700}
-.gwrap{flex:1}
-.glab{font-size:.72rem;font-weight:800;opacity:.75;margin-bottom:3px}
+.gwrap{flex:1;min-width:0}
+.glab{font-size:.88rem;font-weight:800;opacity:.8;margin-bottom:3px;white-space:nowrap}.glab.over{color:#c8f08a;opacity:1}
 .gauge{height:12px;background:#ffffff1f;border-radius:99px;overflow:hidden}
 .gauge i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fd4ff,#c79bff);border-radius:99px;transform-origin:left center}
 .lvl{width:10px;height:40px;background:#ffffff1f;border-radius:99px;position:relative;overflow:hidden}
@@ -209,8 +209,12 @@ function drawScene(g,w,h,t,wind,sc){
     for(let i=0;i<3;i++){ const a=t*14+i*2.1, r=rx*(0.16+i*0.07); g.beginPath(); g.ellipse(fPos[0],fPos[1],r,r*0.6,0,a,a+1.5); g.stroke(); } }
   else if(wind>0.05){ g.strokeStyle=`rgba(200,230,255,${Math.min(0.35,wind*0.4)})`; g.lineWidth=2; g.lineCap='round';
     for(let i=0;i<7;i++){ const yy=cy+bh+ry*1.6-((t*600*wind+i*97)%(ry*3.4)); const xx=cx+(i-3)*rx*0.28; g.beginPath(); g.moveTo(xx,yy); g.lineTo(xx+Math.sin(t*5+i)*6,yy-ry*0.6*wind-8); g.stroke(); } }
+  // 손가락 모드 첫 안내: 유령 손가락이 촛불 위를 지그재그로 시범
+  if(g===ctx&&state==='wait'&&mode==='finger'&&!fLast){ const at=k=>{ k=((k%2)+2)%2; const b=k>1?2-k:k, z=b*5; return [cx+rx*0.72*(RM?0.3:1-Math.abs(((z+0.5)%2)-1)*2), cy-ry*0.95-ch*0.6+ry*1.75*b]; }, k0=RM?0.5:t*0.55;
+    g.lineCap='round'; if(!RM) for(let i=0;i<14;i++){ const a=at(k0-i*0.012), b=at(k0-(i+1)*0.012); g.strokeStyle=`rgba(90,170,255,${0.6*(1-i/14)})`; g.lineWidth=rx*0.07*(1-i/16); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+    const f0=at(k0); g.textAlign='center'; g.fillStyle='#000'; g.font=`${rx*0.3|0}px ${F}`; g.fillText('👆',f0[0],f0[1]+rx*0.27); }
   // 글자 팝업
-  g.textAlign='center'; for(const p of pops){ const a=Math.max(0,1-p.a/1.4); g.globalAlpha=a; g.font=`900 ${Math.max(13,rx*0.085)|0}px ${F}`; g.fillStyle='#000'; g.fillText(p.txt,p.x*rx+cx+1,p.y*rx+cy-p.a*30+1); g.fillStyle=p.col; g.fillText(p.txt,p.x*rx+cx,p.y*rx+cy-p.a*30); g.globalAlpha=1; }
+  g.textAlign='center'; for(const p of pops){ const a=Math.max(0,1-p.a/1.4); g.globalAlpha=a; g.font=`900 ${Math.max(13,rx*0.085)*(p.big?1.7:1)|0}px ${F}`; g.fillStyle='#000'; g.fillText(p.txt,p.x*rx+cx+1,p.y*rx+cy-p.a*30+1); g.fillStyle=p.col; g.fillText(p.txt,p.x*rx+cx,p.y*rx+cy-p.a*30); g.globalAlpha=1; }
   for(const c of confetti){ g.fillStyle=c.col; g.save(); g.translate(c.x*w,c.y*h); g.rotate(c.r); g.fillRect(-4,-2,8,4); g.restore(); }
 }
 
@@ -237,12 +241,14 @@ function windSound(w){ if(!ac||muted||mode!=='finger'){ if(windGain) windGain.ga
   windGain.gain.value=Math.min(0.5,w*0.5); }
 
 /* ---------- 마이크 ---------- */
-let stream=null, an=null, tbuf=null, bbuf=null;
+let stream=null, an=null, tbuf=null, bbuf=null, beginId=0;
 async function startMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('nosupport');
   ensureAudio();
   if(!stream||stream.getAudioTracks().every(t=>t.readyState!=='live')){
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const id=beginId, st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if(id!==beginId){ st.getTracks().forEach(t=>t.stop()); return; } // 기다리다 다른 방식을 고름 → 늦게 켜진 마이크는 바로 끔
+    stream=st;
     const src=ac.createMediaStreamSource(stream); an=ac.createAnalyser(); an.fftSize=1024; src.connect(an);
     tbuf=new Float32Array(an.fftSize); bbuf=new Uint8Array(an.fftSize);
   }
@@ -279,32 +285,45 @@ const q=new URLSearchParams(location.search);
 const fr=(()=>{ const c=parseInt(q.get('c'),10); return c>=0&&c<=N&&String(c)===q.get('c')?{c,m:q.get('m')==='f'?'finger':'mic'}:null; })();
 let best={mic:0,finger:0}; try{ const b=JSON.parse(localStorage.getItem('cdl_best')||'{}'); best.mic=b.mic|0; best.finger=b.finger|0; }catch(_){}
 function setMsg(h){ $('#msg').innerHTML=h; }
+function altMsg(h){ setMsg(h+'<button class="alt" id="altB">👆 손가락으로 할래</button>'); $('#altB').onclick=()=>begin('finger'); }
 function showTitle(){
   state='title'; $('#titleOv').hidden=false; $('#resOv').hidden=true; $('#hud').classList.add('off'); setMsg('');
   const b=Math.max(best.mic,best.finger); if(b){ $('#bestLine').textContent=`🏅 내 최고 한 숨 ${b}개`; $('#bestLine').hidden=false; }
-  if(fr){ $('#friend').innerHTML=`💌 친구는 한 숨에 <b>${fr.c}개</b> 껐대 (${fr.m==='finger'?'👆':'🎤'})<br>이길 수 있어?`; $('#friend').hidden=false; }
+  if(fr){ $('#friend').innerHTML=`💌 친구는 한 숨에 <b>${fr.c}개</b> 껐대 (${fr.m==='finger'?'👆':'🎤'})<br>이길 수 있어?`; $('#friend').hidden=false;
+    if(fr.m==='finger'){ const a=$('#micBtn'), b=$('#fingerBtn'); a.className='btn sub'; b.className='btn'; b.textContent='👆 친구처럼 손가락으로 하기'; a.before(b); } }
   newCake(); for(const c of candles) c.trick=false; demo=true;
 }
 let demo=true, demoT=0;
 async function begin(m){
-  mode=m; ensureAudio(); demo=false;
+  const id=++beginId; mode=m; state='ready'; ensureAudio(); demo=false;
   $('#titleOv').hidden=true; $('#resOv').hidden=true; $('#copyBox').style.display='none';
   if(m==='mic'){
     setMsg('🎤 마이크 켜는 중…');
-    try{ await startMic(); }
-    catch(e){ mode='finger'; toast(e&&e.name==='NotAllowedError'?'마이크가 막혀 있어서 손가락 모드로 할게!':'이 브라우저는 마이크가 안 돼서 손가락 모드로!'); }
+    // 앱 안 브라우저에서는 허락 창이 안 뜨고 멈춰 있을 수 있음 → 5초 뒤 빠져나갈 버튼
+    const wt=setTimeout(()=>{ if(id===beginId) altMsg('🎤 마이크 허락을 기다리는 중…<small>허락 창이 안 보이면 손가락으로도 할 수 있어요</small>'); },5000);
+    try{ await startMic(); clearTimeout(wt); if(id!==beginId) return; }
+    catch(e){ clearTimeout(wt); if(id!==beginId) return; mode='finger'; toast(e&&e.name==='NotAllowedError'?'마이크가 막혀 있어서 손가락 모드로 할게!':'이 브라우저는 마이크가 안 돼서 손가락 모드로!'); }
   } else stopMic();
   $('#lvlW').style.display=mode==='mic'?'':'none';
-  $('#glab').textContent=mode==='mic'?'숨 (최대 4초)':'숨 (최대 3초)';
   reset();
 }
 function reset(){
-  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; taunts=[]; fDist=0; waitT=0; afterT=0;
+  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; taunts=[]; fDist=0; waitT=0; afterT=0; passed=false; fLast=null; fId=null; fPos=null;
   $('#muteBtn').hidden=true; $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
   if(mode==='mic'){ state='calib'; calib=0; ambient=[]; setMsg('🤫 주변 소리 듣는 중…<small>잠깐만 조용히!</small>'); }
   else { state='wait'; setMsg('👆 촛불 위를 구석구석 빠르게 문질러!<small>손가락 근처 초부터 꺼져요 · 딱 3초</small>'); }
 }
-function updCnt(){ $('#cnt').innerHTML=`🕯️ ${litCount()} <small>남음</small>`; }
+function updCnt(){ $('#cnt').innerHTML=`🕯️ ${litCount()} <small>남음</small>`; updGoal(); }
+// 숨 쉬는 동안 목표까지 몇 개 남았는지: 도전장이 있으면 친구, 없으면 내 최고
+let passed=false;
+function updGoal(){
+  const n=N-litCount(), g=fr?fr.c:best[mode], who=fr?'💌 친구':'🏅 내 최고', e=$('#glab');
+  if(!fr&&!g){ e.textContent=mode==='mic'?'숨 (최대 4초)':'숨 (최대 3초)'; return; }
+  const over=n>g||(g===N&&n===N);
+  e.textContent=over?(n===g?`${who}와 동점!`:`${who} 넘었다! +${n-g}`):n===g&&n>0?`${who}와 동점! 1개만 더!`:`${who}까지 ${g-n||1}개`;
+  e.classList.toggle('over',over);
+  if(over&&!passed&&(state==='blow')){ passed=true; pops.push({x:0,y:-0.62,txt:fr?(n===g?'💌 친구 따라잡았다!':'💌 친구 추월!!'):(n===g?'🏅 또 해냈다!':'🏅 신기록!!'),col:'#c8f08a',a:0,big:1}); if(mode!=='mic') sparkle(); if(navigator.vibrate) try{ navigator.vibrate(30); }catch(_){} }
+}
 // 60개 전부: 잠깐 깜깜 → 방 불이 탁! 켜지며 색종이
 let party=0, partyOn=false;
 function startParty(){ partyOn=true; if(RM) party=1; setMsg('🎉 60개 전부 껐다!!!<small>한 숨에! 진짜로!</small>'); fanfare(2);
@@ -343,6 +362,7 @@ function showResult(){
   $('#rChips').innerHTML=chips.join('');
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
+  $('#shareBtn').textContent=fr?(n>fr.c?'💌 자랑하기':'💌 답장 보내기'):'💌 도전장';
   if(n<N) fanfare(n>=25?1:0);
 }
 
@@ -385,7 +405,7 @@ function frame(now){
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
       waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; setMsg(''); }
-      else if(waitT>10&&!/alt/.test($('#msg').innerHTML)){ setMsg(mode==='mic'?'🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small><button class="alt" id="altB">👆 손가락으로 할래</button>':'👆 화면을 빠르게 문질러 봐!'); const b=$('#altB'); if(b) b.onclick=()=>begin('finger'); }
+      else if(waitT>10){ waitT=-1e9; if(mode==='mic') altMsg('🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small>'); else setMsg('👆 촛불 위를 빠르게 문질러 봐!'); }
     }
     if(state==='blow'){
       w=wS; breath+=dt; applyWind(dt,w); windSound(w);
@@ -412,16 +432,22 @@ function setLvl(r){ $('#lvl').style.height=Math.min(100,r*100)+'%'; }
 requestAnimationFrame(frame);
 
 // 화면 벗어나면 그 판은 무효 → 다시
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&(state==='blow'||state==='wait'||state==='calib'||state==='after')){ state='paused'; } else if(!document.hidden&&state==='paused'){ toast('화면을 벗어나서 새 케이크로 다시!'); reset(); } });
+// 나가 있는 동안은 마이크도 끔(돌아왔을 때 먹통이 된 마이크를 쓰지 않게, 누르면 새로 켬)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ if(state==='blow'||state==='wait'||state==='calib'||state==='after') state='paused'; stopMic(); windSound(0); }
+  else if(state==='paused'){
+    if(mode==='finger'){ toast('화면을 벗어나서 새 케이크로 다시!'); reset(); }
+    else { newCake(); pops=[]; taunts=[]; $('#hud').classList.add('off'); setMsg('🎂 화면을 벗어나서 새 케이크를 준비했어<button class="alt" id="goB">🎤 이어서 하기</button>'); $('#goB').onclick=()=>begin('mic'); }
+  } });
 
 /* ---------- 버튼 ---------- */
 $('#micBtn').addEventListener('click',()=>begin('mic'));
 $('#fingerBtn').addEventListener('click',()=>begin('finger'));
-$('#againBtn').addEventListener('click',()=>{ $('#resOv').hidden=true; $('#copyBox').style.display='none'; reset(); });
+$('#againBtn').addEventListener('click',()=>{ $('#resOv').hidden=true; begin(mode); });
 $('#modeBtn').addEventListener('click',()=>begin(mode==='mic'?'finger':'mic'));
 let tt=0; function toast(s){ const e=$('#toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('on'),2200); }
 const URLB='https://perteacher.github.io/lab-b/candle/';
-function shareText(){ const r=result; return `🎂 한 숨에 촛불 ${r.n}/60개 껐다! ${r.title}\n앞 ${r.rows} 뒤\n${r.mode==='mic'?'🎤 불어서':'👆 손가락으로'}${r.tricks?' · 😈 장난 초에 당함':''}\n너는 몇 개? 👉 ${URLB}?c=${r.n}&m=${r.mode==='mic'?'m':'f'}`; }
+function shareText(){ const r=result; return `🎂 한 숨에 촛불 ${r.n}/60개 껐다! ${r.title}\n앞 ${r.rows} 뒤\n${r.mode==='mic'?'🎤 불어서':'👆 손가락으로'}${r.tricks?' · 😈 장난 초에 당함':''}\n${fr?`💌 너 ${fr.c} vs 나 ${r.n} → ${r.n>fr.c?'내가 이겼지롱 😎':r.n<fr.c?'이번엔 졌다… 다시 붙어!':'무승부! 한 판 더!'}\n`:''}너는 몇 개? 👉 ${URLB}?c=${r.n}&m=${r.mode==='mic'?'m':'f'}`; }
 $('#shareBtn').addEventListener('click',async()=>{
   const txt=shareText();
   try{ if(navigator.share&&!INAPP){ await navigator.share({text:txt}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }

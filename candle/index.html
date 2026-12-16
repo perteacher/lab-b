@@ -65,6 +65,9 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
 @media (max-height:600px){h1{font-size:1.5rem}.lead{font-size:.9rem;margin-bottom:8px}.btn{padding:12px;font-size:1.05rem;margin-top:8px}.big{font-size:2.8rem}.ttl{font-size:1.25rem}}
 @media (orientation:landscape) and (max-height:500px){.ov{justify-content:center;align-items:flex-end;background:linear-gradient(90deg,transparent 40%,#140d1fe6 58%)}.box{max-width:340px}.mute{right:auto;left:100px}.btn{padding:10px}.btn.sub{padding:9px}.mode{margin-top:8px}}
 @media (min-aspect-ratio:6/5) and (min-height:501px){.ov{justify-content:center;align-items:flex-end;padding-right:7vw;background:linear-gradient(90deg,transparent 48%,#140d1fe6 66%)}.box{max-width:min(380px,36vw)}}
+.ttl,.cmt,.rows,.chips{transition:opacity .25s,transform .25s}
+.cu .ttl,.cu .cmt,.cu .rows,.cu .chips{opacity:0;transform:scale(1.15);transition:none}
+#rNum.pop{animation:npop .35s ease-out}@keyframes npop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -294,7 +297,7 @@ function fingerPower(sp){ return Math.pow(Math.max(0,Math.min(1,sp/(Math.min(W,H
 function fingerUV(){ if(!fPos) return null; const L=lay(W,H); return {u:(fPos[0]-L.cx)/L.rx, v:(fPos[1]+L.rx*0.2-L.cy)/(L.ry*0.92)}; }
 
 /* ---------- 게임 상태 ---------- */
-let state='title', mode='mic', wS=0, breath=0, quiet=0, ambient=[], floorR=0.01, calib=0, waitT=0, afterT=0, tricks=0, result=null;
+let state='title', mode='mic', wS=0, breath=0, act=0, quiet=0, ambient=[], floorR=0.01, calib=0, waitT=0, afterT=0, tricks=0, result=null;
 const q=new URLSearchParams(location.search);
 const fr=(()=>{ const c=parseInt(q.get('c'),10); return c>=0&&c<=N&&String(c)===q.get('c')?{c,m:q.get('m')==='f'?'finger':'mic'}:null; })();
 let best={mic:0,finger:0}; try{ const b=JSON.parse(localStorage.getItem('cdl_best')||'{}'); best.mic=b.mic|0; best.finger=b.finger|0; }catch(_){}
@@ -343,6 +346,13 @@ let party=0, partyOn=false;
 function startParty(){ partyOn=true; if(RM) party=1; setMsg('🎉 60개 전부 껐다!!!<small>한 숨에! 진짜로!</small>'); fanfare(2);
   if(navigator.vibrate) try{ navigator.vibrate([60,40,60,40,120]); }catch(_){}
   if(!RM) for(let i=0;i<120;i++){ const L=i%2; confetti.push({x:L?1.02:-0.02,y:0.55+Math.random()*0.15,vx:(L?-1:1)*(0.15+Math.random()*0.6),vy:-0.5-Math.random()*0.7,g:1.1,r:Math.random()*6,vr:(Math.random()-.5)*10,col:PAL[i%PAL.length]}); } }
+// 폰을 톡 건드린 소리·스친 손가락처럼 아주 짧은 바람은 '한 숨'으로 치지 않고 다시 기다림
+function falseStart(){
+  if(litCount()<N) newCake(); else for(const c of candles) c.e=0;
+  state='wait'; wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; passed=false; pops=[]; windSound(0); if(waitT<0) waitT=8;
+  $('#gauge').style.transform='scaleX(1)'; updCnt();
+  setMsg(mode==='mic'?'😮 방금 건 숨 아니지?<small>안 쳤어! 준비되면 길게 후~~~</small>':'👆 너무 짧았어, 안 쳤어!<small>3초 동안 쉬지 말고 문질러!</small>');
+}
 function endBreath(){
   state='after'; afterT=0; pops=[]; windSound(0); learnMic();
   // 끝까지 버틴 초: 꺼지기 직전까지 갔던 순서로 최대 2개가 한마디
@@ -376,7 +386,7 @@ function showResult(){
   state='result'; idleT=0; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
   result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
-  $('#rNum').innerHTML=`${n}<small>/60</small>`; $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
+  countUp(n); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
   const chips=[]; chips.push(`<span class="chip">${mode==='mic'?'🎤 불어서':'👆 손가락'}</span>`);
   if(isBest&&prev>0) chips.push(`<span class="chip win">🏅 최고 기록! (+${n-prev})</span>`); else if(!isBest&&prev>0) chips.push(`<span class="chip">🏅 내 최고 ${prev}</span>`);
   if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
@@ -386,7 +396,19 @@ function showResult(){
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
   $('#shareBtn').textContent=fr?(n>fr.c?'💌 자랑하기':'💌 답장 보내기'):'💌 도전장';
-  if(n<N) fanfare(n>=25?1:0);
+}
+// 결과 숫자가 0부터 또르르 올라가다 마지막에 칭호가 쾅
+let cuId=0;
+function countUp(n){
+  const id=++cuId, el=$('#rNum'), box=$('#resOv .box'), set=x=>{ el.innerHTML=`${x}<small>/60</small>`; };
+  const end=()=>{ set(n); box.classList.remove('cu'); if(n<N) fanfare(n>=25?1:0); if(!RM&&n){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
+  if(RM||n<4){ end(); return; }
+  box.classList.add('cu'); set(0); const t0=performance.now(), D=450+n*11; let shown=0;
+  const step=()=>{ if(id!==cuId) return; if(state!=='result'){ box.classList.remove('cu'); return; }
+    const k=Math.min(1,(performance.now()-t0)/D), x=Math.round(n*(1-Math.pow(1-k,2.2)));
+    if(x!==shown){ shown=x; set(x); if(ac) tone(330*Math.pow(2,x/30),ac.currentTime,0.05,'triangle',0.1); }
+    if(k<1) requestAnimationFrame(step); else end(); };
+  requestAnimationFrame(step);
 }
 
 /* ---------- 바람 → 초 ---------- */
@@ -425,17 +447,19 @@ function frame(now){
       setMsg(`💨 폰 아래쪽 마이크에 대고 후~~~!<small>딱 한 숨, 최대 4초</small>`); }
   } else if(state==='wait'||state==='blow'){
     let raw=0;
-    if(mode==='mic'){ const r=micRms(); raw=micPower(r,dt); setLvl(raw); }
+    if(mode==='mic'){ const r=micRms(); raw=micPower(r,dt); setLvl(raw); if(state==='wait') rPk*=Math.exp(-dt*3); } // 기다리는 동안의 '탁' 소리는 감도 기준에서 잊음
     else { const sp=fDist/dt; fDist=0; raw=fingerPower(sp); }
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
-      waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; setMsg(''); }
+      waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; act=0; setMsg(''); }
       else if(waitT>10){ waitT=-1e9; if(mode==='mic') altMsg('🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small>'); else setMsg('👆 촛불 위를 빠르게 문질러 봐!'); }
     }
     if(state==='blow'){
       w=wS; breath+=dt; applyWind(dt,w); windSound(w);
       $('#gauge').style.transform=`scaleX(${Math.max(0,1-breath/BREATH[mode])})`;
+      if(raw>0.05) act+=dt;
       if(wS<0.06) quiet+=dt; else quiet=0;
+      if(quiet>0.45&&act<0.35&&N-litCount()<=3){ falseStart(); w=0; } else
       if((litCount()===0&&!candles.some(c=>c.relit>0))||breath>=BREATH[mode]||(quiet>0.45&&breath>0.3)){ if(breath>=BREATH[mode]) setMsg('😮‍💨 숨 끝!'); endBreath(); }
     }
   } else if(state==='after'){

@@ -386,24 +386,24 @@ function showResult(){
   state='result'; idleT=0; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
   result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
-  countUp(n); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
+  countUp(n,againLabel(n,prev)); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
   const chips=[]; chips.push(`<span class="chip">${mode==='mic'?'🎤 불어서':'👆 손가락'}</span>`);
   if(isBest&&prev>0) chips.push(`<span class="chip win">🏅 최고 기록! (+${n-prev})</span>`); else if(!isBest&&prev>0) chips.push(`<span class="chip">🏅 내 최고 ${prev}</span>`);
   if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
   if(fr){ const d=n-fr.c; chips.push(`<span class="chip ${d>0?'win':d<0?'lose':''}">💌 친구 ${fr.c} vs 나 ${n} → ${d>0?'이겼다!':d<0?'졌다…':'무승부'}</span>`); }
   $('#rChips').innerHTML=chips.join('');
-  $('#againBtn').textContent=againLabel(n,prev);
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
   $('#shareBtn').textContent=fr?(n>fr.c?'💌 자랑하기':'💌 답장 보내기'):'💌 도전장';
 }
 // 결과 숫자가 0부터 또르르 올라가다 마지막에 칭호가 쾅
 let cuId=0;
-function countUp(n){
+function countUp(n,label){
   const id=++cuId, el=$('#rNum'), box=$('#resOv .box'), set=x=>{ el.innerHTML=`${x}<small>/60</small>`; };
-  const end=()=>{ set(n); box.classList.remove('cu'); if(n<N) fanfare(n>=25?1:0); if(!RM&&n){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
+  const end=()=>{ set(n); $('#againBtn').textContent=label; box.classList.remove('cu'); if(n<N) fanfare(n>=25?1:0); if(!RM&&n){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
   if(RM||n<4){ end(); return; }
-  box.classList.add('cu'); set(0); const t0=performance.now(), D=450+n*11; let shown=0;
+  box.classList.add('cu'); set(0); $('#againBtn').textContent='🔁 한 숨 더!'; // 숫자가 멈추기 전에 버튼이 결과를 먼저 말하지 않게
+  const t0=performance.now(), D=450+n*11; let shown=0;
   const step=()=>{ if(id!==cuId) return; if(state!=='result'){ box.classList.remove('cu'); return; }
     const k=Math.min(1,(performance.now()-t0)/D), x=Math.round(n*(1-Math.pow(1-k,2.2)));
     if(x!==shown){ shown=x; set(x); if(ac) tone(330*Math.pow(2,x/30),ac.currentTime,0.05,'triangle',0.1); }

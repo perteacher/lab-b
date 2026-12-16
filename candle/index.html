@@ -64,6 +64,7 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
 #copyBox{width:100%;margin-top:8px;border-radius:10px;border:0;padding:10px;font-size:.85rem;display:none;-webkit-user-select:text;user-select:text}
 @media (max-height:600px){h1{font-size:1.5rem}.lead{font-size:.9rem;margin-bottom:8px}.btn{padding:12px;font-size:1.05rem;margin-top:8px}.big{font-size:2.8rem}.ttl{font-size:1.25rem}}
 @media (orientation:landscape) and (max-height:500px){.ov{justify-content:center;align-items:flex-end;background:linear-gradient(90deg,transparent 40%,#140d1fe6 58%)}.box{max-width:340px}.mute{right:auto;left:100px}.btn{padding:10px}.btn.sub{padding:9px}.mode{margin-top:8px}}
+@media (min-aspect-ratio:6/5) and (min-height:501px){.ov{justify-content:center;align-items:flex-end;padding-right:7vw;background:linear-gradient(90deg,transparent 48%,#140d1fe6 66%)}.box{max-width:min(380px,36vw)}}
 </style>
 </head>
 <body>
@@ -125,8 +126,10 @@ const cv=$('#cv'), ctx=cv.getContext('2d');
 const N=60, BREATH={mic:4.0,finger:3.0};
 const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const F='system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-let W=0,H=0,DPR=1;
-function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*DPR|0; cv.height=H*DPR|0; }
+let W=0,H=0,DPR=1,maxDPR=2,slowN=0,slowT=0;
+// 느린 폰: 24장 평균이 40ms를 넘으면 그림 해상도를 2 → 1.5 → 1로 낮춤(저전력 모드의 33ms는 그대로 둠)
+function watchSpeed(ms){ if(ms>400){ slowN=slowT=0; return; } slowN++; slowT+=ms; if(slowN<24) return; const avg=slowT/slowN; slowN=slowT=0; if(avg>40&&DPR>1){ maxDPR=DPR>1.5?1.5:1; resize(); } }
+function resize(){ DPR=Math.min(maxDPR,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*DPR|0; cv.height=H*DPR|0; }
 addEventListener('resize',resize); resize();
 
 /* ---------- 케이크와 초 ---------- */
@@ -156,14 +159,7 @@ function litCount(){ let n=0; for(const c of candles) if(c.lit) n++; return n; }
 
 /* ---------- 그리기 ---------- */
 function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
-function drawScene(g,w,h,t,wind,sc){
-  const L=lay(w,h,sc), lit=litCount(), glow=Math.max(lit/N,party);
-  // 방: 촛불이 많을수록 따뜻하게 밝음
-  const bg=g.createRadialGradient(L.cx,L.cy,10,L.cx,L.cy,Math.max(w,h)*0.8);
-  bg.addColorStop(0,`rgba(${90+120*glow|0},${50+70*glow|0},${40+20*glow|0},1)`);
-  bg.addColorStop(0.5,`rgba(${30+50*glow|0},${18+28*glow|0},${40+10*glow|0},1)`);
-  bg.addColorStop(1,'#0b0712'); g.fillStyle=bg; g.fillRect(0,0,w,h);
-  const {rx,ry,cx,cy,bh}=L;
+function drawCake(g,L){ const {rx,ry,cx,cy,bh}=L;
   // 접시
   g.fillStyle='#d9d2e6'; g.beginPath(); g.ellipse(cx,cy+bh+ry*0.15,rx*1.22,ry*1.35,0,0,Math.PI*2); g.fill();
   g.fillStyle='#b9b0cc'; g.beginPath(); g.ellipse(cx,cy+bh+ry*0.25,rx*1.15,ry*1.2,0,0,Math.PI); g.fill();
@@ -178,6 +174,25 @@ function drawScene(g,w,h,t,wind,sc){
     g.beginPath(); g.ellipse(x,y+d*0.5,rx*0.06,d*0.6+2,0,0,Math.PI*2); g.fill(); }
   g.fillStyle='#ffd9e6'; g.beginPath(); g.ellipse(cx,cy-ry*0.05,rx*0.9,ry*0.82,0,0,Math.PI*2); g.fill();
   g.fillStyle='#fff6fa'; g.beginPath(); g.ellipse(cx,cy-ry*0.08,rx*0.86,ry*0.74,0,0,Math.PI*2); g.fill();
+}
+// 매 프레임 같은 그림(접시·케이크)과 불빛 번짐은 한 번만 그려 두고 재사용 → 느린 폰에서도 안 끊기게
+let cakeC=null, cakeKey='', glowC=null;
+function cakeLayer(L){ const k=[W,H,DPR].join(); if(k!==cakeKey||!cakeC){ cakeKey=k; const bw=L.rx*2.6, bh=L.bh+L.ry*3.2;
+    cakeC=document.createElement('canvas'); cakeC.width=Math.ceil(bw*DPR); cakeC.height=Math.ceil(bh*DPR);
+    const g=cakeC.getContext('2d'); g.scale(DPR,DPR); g.translate(L.rx*1.3-L.cx,L.ry*1.2-L.cy); drawCake(g,L); }
+  return cakeC; }
+function glowSprite(){ if(!glowC){ glowC=document.createElement('canvas'); glowC.width=glowC.height=64; const g=glowC.getContext('2d'), gl=g.createRadialGradient(32,32,0,32,32,32);
+    gl.addColorStop(0,'rgba(255,200,90,.45)'); gl.addColorStop(1,'rgba(255,160,60,0)'); g.fillStyle=gl; g.fillRect(0,0,64,64); }
+  return glowC; }
+function drawScene(g,w,h,t,wind,sc){
+  const L=lay(w,h,sc), lit=litCount(), glow=Math.max(lit/N,party);
+  // 방: 촛불이 많을수록 따뜻하게 밝음
+  const bg=g.createRadialGradient(L.cx,L.cy,10,L.cx,L.cy,Math.max(w,h)*0.8);
+  bg.addColorStop(0,`rgba(${90+120*glow|0},${50+70*glow|0},${40+20*glow|0},1)`);
+  bg.addColorStop(0.5,`rgba(${30+50*glow|0},${18+28*glow|0},${40+10*glow|0},1)`);
+  bg.addColorStop(1,'#0b0712'); g.fillStyle=bg; g.fillRect(0,0,w,h);
+  const {rx,ry,cx,cy,bh}=L;
+  if(g===ctx){ const k=cakeLayer(L); g.drawImage(k,cx-rx*1.3,cy-ry*1.2,k.width/DPR,k.height/DPR); } else drawCake(g,L);
   // 초
   const ch=rx*0.2, cw=Math.max(3,rx*0.036);
   for(const c of candles){
@@ -196,8 +211,7 @@ function drawScene(g,w,h,t,wind,sc){
       const fl=1.6*fv+Math.sin(t*13+c.ph)*0.08+Math.sin(t*7.3+c.ph*2)*0.06;
       const pw=Math.min(1,c.e/c.r); // 꺼지기 직전일수록 작고 기울어짐
       const fs=ww*1.7*(1-0.55*pw)*(1+fl), fx=x+c.lean*ww*2.2, fy=y-hh-ww*0.6;
-      const gl=g.createRadialGradient(fx,fy-fs,0,fx,fy-fs,fs*3.2); gl.addColorStop(0,'rgba(255,200,90,.45)'); gl.addColorStop(1,'rgba(255,160,60,0)');
-      g.fillStyle=gl; g.beginPath(); g.arc(fx,fy-fs,fs*3.2,0,Math.PI*2); g.fill();
+      g.drawImage(glowSprite(),fx-fs*3.2,fy-fs*4.2,fs*6.4,fs*6.4);
       g.fillStyle=c.flare>0?'#ff6fc0':'#ffb12e'; g.beginPath(); g.moveTo(fx,fy); g.quadraticCurveTo(fx-fs*0.75,fy-fs*0.9,fx+c.lean*fs*1.5,fy-fs*2.4*(1-0.3*pw)); g.quadraticCurveTo(fx+fs*0.75,fy-fs*0.9,fx,fy); g.fill();
       g.fillStyle='#fff3b0'; g.beginPath(); g.ellipse(fx+c.lean*fs*0.3,fy-fs*0.6,fs*0.3,fs*0.55,0,0,Math.PI*2); g.fill();
     }
@@ -336,7 +350,7 @@ function endBreath(){
   if(lv.length&&lv.length<N){ const a=lv[0], b=lv.find(c=>Math.abs(c.u-a.u)>0.85);
     [a,b].forEach((c,i)=>{ if(c) taunts.push({c,at:0.3+i*0.45,txt:lv.length===1?'🔥 나 혼자 남았다!!':lines.splice(Math.random()*lines.length|0,1)[0]}); }); }
 }
-let taunts=[];
+let taunts=[], idleT=0;
 const LINES=['휴~ 살았다','메롱 😝','간지러워 ㅋㅋ','아직 안 꺼졌지롱','더 세게 해봐~','방금 좀 위험했어','버텼다!! 💪','시원하네~'];
 // 앞줄→뒷줄: 💨 다 끔 / 🕯️ 절반 넘게 끔 / 🔥 아직 활활
 function rowLine(){ return ROWS.map((n,k)=>{ const l=candles.filter(c=>c.k===k&&c.lit).length; return l===0?'💨':l<n/2?'🕯️':'🔥'; }).join(''); }
@@ -351,7 +365,7 @@ const TITLES=[
 ];
 function titleOf(n){ let t=TITLES[0]; for(const x of TITLES) if(n>=x[0]) t=x; return t; }
 function showResult(){
-  state='result'; const n=N-litCount(); const t=titleOf(n);
+  state='result'; idleT=0; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
   result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
   $('#rNum').innerHTML=`${n}<small>/60</small>`; $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
@@ -386,7 +400,9 @@ function applyWind(dt,w){
 /* ---------- 루프 ---------- */
 let last=performance.now(), T=0;
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now; T+=dt;
+  watchSpeed(now-last);
+  const dt=Math.max(0.001,Math.min(0.15,(now-last)/1000)); // 느린 폰에서도 숨 길이가 실제 시간과 같게
+  last=now; T+=dt;
   let w=0;
   if(state==='title'&&demo){ // 데모
     if(RM){ for(const c of candles) c.lean=0; }
@@ -419,7 +435,7 @@ function frame(now){
     const all=litCount()===0&&!candles.some(c=>c.relit>0);
     if(all&&!partyOn){ if(afterT<0.8) setMsg('…'); else startParty(); }
     if(afterT>(partyOn?3:all?9:taunts.length?1.9:1.3)) { setMsg(''); showResult(); }
-  } else if(state==='result'){ applyWind(dt,0); }
+  } else if(state==='result'){ applyWind(dt,0); if(stream&&(idleT+=dt)>20) stopMic(); } // 결과만 보고 있으면 마이크 끔('한 숨 더'에서 다시 켬)
   if(partyOn) party=Math.min(1,party+dt*5);
   // 입자
   for(const s of smoke){ s.a+=dt; s.y-=dt*0.18; s.x+=s.vx*dt+Math.sin(s.a*3)*0.002; } smoke=smoke.filter(s=>s.a<s.life);
@@ -460,7 +476,9 @@ function drawCard(){
   const Wc=1080,Hc=1350, c=document.createElement('canvas'); c.width=Wc; c.height=Hc; const g=c.getContext('2d');
   drawScene(g,Wc,Hc*0.92,T,0,0.84);
   const gr=g.createLinearGradient(0,Hc*0.5,0,Hc); gr.addColorStop(0,'rgba(20,13,31,0)'); gr.addColorStop(0.35,'rgba(20,13,31,.9)'); gr.addColorStop(1,'#140d1f'); g.fillStyle=gr; g.fillRect(0,Hc*0.5,Wc,Hc*0.5);
-  g.textAlign='center'; g.fillStyle='#fff'; g.font=`900 58px ${F}`; g.fillText('🎂 한 숨에 촛불 끄기',Wc/2,110);
+  g.textAlign='center'; g.fillStyle='#fff'; g.font=`900 58px ${F}`; g.fillText('🎂 한 숨에 촛불 끄기',Wc/2,fr?88:110);
+  if(fr){ const d=result.n-fr.c, tx=`💌 친구 ${fr.c} vs 나 ${result.n} · ${d>0?'이겼다!':d<0?'졌다…':'무승부'}`; g.font=`900 40px ${F}`; const tw=g.measureText(tx).width+56;
+    g.fillStyle=d>0?'#1f4a2c':d<0?'#4a1f2c':'#2a2140'; rr(g,Wc/2-tw/2,114,tw,66,33); g.fill(); g.fillStyle=d>0?'#b8ffcc':d<0?'#ffc0cf':'#e6dcff'; g.fillText(tx,Wc/2,161); }
   g.font=`900 200px ${F}`; g.fillStyle='#ffd75e'; const ns=String(result.n); g.fillText(ns,Wc/2-50,1035); const nw=g.measureText(ns).width;
   g.font=`900 70px ${F}`; g.fillStyle='#9488ad'; g.textAlign='left'; g.fillText('/60',Wc/2-50+nw/2+10,1035); g.textAlign='center';
   g.fillStyle='#fff'; g.font=`900 64px ${F}`; g.fillText(result.title,Wc/2,1125);

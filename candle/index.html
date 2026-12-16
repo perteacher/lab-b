@@ -271,10 +271,10 @@ function stopMic(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=
 // 폰마다 마이크 소리 크기가 달라서: 이 폰에서 들은 '제일 센 후~'(micPk)를 기준으로 세기를 맞춤
 let micPk=0, rEma=0, rPk=0; try{ const v=parseFloat(localStorage.getItem('cdl_mic')); if(v>0.01&&v<1) micPk=v; }catch(_){}
 function micPower(r,dt){
-  const thr=Math.max(0.012,Math.min(0.08,floorR*2.5));
+  const thr=Math.max(0.007,Math.min(0.08,floorR<0.004?floorR*3+0.003:floorR*2.5)); // 아주 조용하게 잡히는 마이크도 들리게
   rEma+=(r-rEma)*ease(0.2,dt); rPk=Math.max(rPk,rEma);
-  const full=Math.max(0.045,Math.min(0.4,(micPk?Math.max(micPk,rPk):Math.min(rPk,0.275))*0.8));
-  return Math.pow(Math.max(0,Math.min(1,(r-thr)/Math.max(0.03,full-thr))),0.8);
+  const full=Math.max(0.028,Math.min(0.4,(micPk?Math.max(micPk,rPk):Math.min(rPk,0.275))*0.8));
+  return Math.pow(Math.max(0,Math.min(1,(r-thr)/Math.max(0.018,full-thr))),0.8);
 }
 function learnMic(){ if(mode!=='mic'||breath<0.6||rPk<0.02) return; micPk=micPk?Math.max(rPk,micPk*0.85+rPk*0.15):rPk; try{ localStorage.setItem('cdl_mic',micPk.toFixed(4)); }catch(_){} }
 function ease(a,dt){ return 1-Math.pow(1-a,dt*60); } // 60·120Hz 화면에서 같은 빠르기
@@ -364,6 +364,14 @@ const TITLES=[
   [60,'🎂 전설의 생일 주인공',['60개 전부! 한 숨에!! 박수 👏👏','이 케이크는 오늘 당신의 것']],
 ];
 function titleOf(n){ let t=TITLES[0]; for(const x of TITLES) if(n>=x[0]) t=x; return t; }
+// 코앞의 목표(6개 이내)만 '한 숨 더' 버튼에: 친구 > 내 최고 > 다음 칭호 중 가장 가까운 것
+function againLabel(n,top){
+  const g=[]; if(fr&&n<fr.c) g.push([Math.min(N,fr.c+1)-n,fr.c===N?'친구 따라잡기':'친구 이김']);
+  if(n<top) g.push([Math.min(N,top+1)-n,top===N?'또 60개':'신기록']);
+  const t=TITLES.find(x=>x[0]>n); if(t) g.push([t[0]-n,t[0]===N?'60개 전부':t[1]]);
+  let b=null; for(const x of g) if(x[0]<=6&&(!b||x[0]<b[0])) b=x;
+  return b?`🔁 ${b[0]}개만 더 → ${b[1]}!`:'🔁 한 숨 더!';
+}
 function showResult(){
   state='result'; idleT=0; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
@@ -374,6 +382,7 @@ function showResult(){
   if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
   if(fr){ const d=n-fr.c; chips.push(`<span class="chip ${d>0?'win':d<0?'lose':''}">💌 친구 ${fr.c} vs 나 ${n} → ${d>0?'이겼다!':d<0?'졌다…':'무승부'}</span>`); }
   $('#rChips').innerHTML=chips.join('');
+  $('#againBtn').textContent=againLabel(n,prev);
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
   $('#shareBtn').textContent=fr?(n>fr.c?'💌 자랑하기':'💌 답장 보내기'):'💌 도전장';

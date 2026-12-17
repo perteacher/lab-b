@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:#140d1f;color:#fff;font-family:system-
 .lvl i{position:absolute;left:0;right:0;bottom:0;height:0;background:#8ff0b0;border-radius:99px}
 .msg{position:fixed;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));text-align:center;font-size:1.25rem;font-weight:900;pointer-events:none;text-shadow:0 2px 10px #000;line-height:1.35}
 .msg small{display:block;font-size:.85rem;font-weight:700;opacity:.8;margin-top:4px}
-.msg .alt{pointer-events:auto;display:inline-block;margin-top:10px;font-size:.85rem;font-weight:800;color:#ffd75e;background:#00000066;border:0;border-radius:99px;padding:8px 14px;font-family:inherit}
+.msg .alt{pointer-events:auto;display:inline-block;margin:10px 4px 0;font-size:.85rem;font-weight:800;color:#ffd75e;background:#00000066;border:0;border-radius:99px;padding:8px 14px;font-family:inherit}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent 30%,#140d1fd9 52%,#140d1f 70%);text-align:center;overflow-y:auto}
 .ov[hidden]{display:none}
 .box{width:100%;max-width:420px}
@@ -266,15 +266,16 @@ async function startMic(){
     const id=beginId, st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     if(id!==beginId){ st.getTracks().forEach(t=>t.stop()); return; } // 기다리다 다른 방식을 고름 → 늦게 켜진 마이크는 바로 끔
     stream=st;
-    const src=ac.createMediaStreamSource(stream); an=ac.createAnalyser(); an.fftSize=1024; src.connect(an);
+    const src=ac.createMediaStreamSource(stream); an=ac.createAnalyser(); an.fftSize=2048; src.connect(an);
     tbuf=new Float32Array(an.fftSize); bbuf=new Uint8Array(an.fftSize);
   }
 }
 function stopMic(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; an=null; } }
 // 폰마다 마이크 소리 크기가 달라서: 이 폰에서 들은 '제일 센 후~'(micPk)를 기준으로 세기를 맞춤
 let micPk=0, rEma=0, rPk=0; try{ const v=parseFloat(localStorage.getItem('cdl_mic')); if(v>0.01&&v<1) micPk=v; }catch(_){}
+function micThr(){ return Math.max(0.007,Math.min(0.08,floorR<0.004?floorR*3+0.003:floorR*2.5)); } // 아주 조용하게 잡히는 마이크도 들리게
 function micPower(r,dt){
-  const thr=Math.max(0.007,Math.min(0.08,floorR<0.004?floorR*3+0.003:floorR*2.5)); // 아주 조용하게 잡히는 마이크도 들리게
+  const thr=micThr();
   rEma+=(r-rEma)*ease(0.2,dt); rPk=Math.max(rPk,rEma);
   const full=Math.max(0.028,Math.min(0.4,(micPk?Math.max(micPk,rPk):Math.min(rPk,0.275))*0.8));
   return Math.pow(Math.max(0,Math.min(1,(r-thr)/Math.max(0.018,full-thr))),0.8);
@@ -282,9 +283,28 @@ function micPower(r,dt){
 function learnMic(){ if(mode!=='mic'||breath<0.6||rPk<0.02) return; micPk=micPk?Math.max(rPk,micPk*0.85+rPk*0.15):rPk; try{ localStorage.setItem('cdl_mic',micPk.toFixed(4)); }catch(_){} }
 function ease(a,dt){ return 1-Math.pow(1-a,dt*60); } // 60·120Hz 화면에서 같은 빠르기
 function micRms(){ if(!an) return 0; let s=0;
-  if(an.getFloatTimeDomainData){ an.getFloatTimeDomainData(tbuf); for(let i=0;i<tbuf.length;i++) s+=tbuf[i]*tbuf[i]; }
-  else { an.getByteTimeDomainData(bbuf); for(let i=0;i<bbuf.length;i++){ const x=(bbuf[i]-128)/128; s+=x*x; } }
-  return Math.sqrt(s/tbuf.length); }
+  if(an.getFloatTimeDomainData){ an.getFloatTimeDomainData(tbuf); for(let i=RN;i<tbuf.length;i++) s+=tbuf[i]*tbuf[i]; }
+  else { an.getByteTimeDomainData(bbuf); for(let i=RN;i<bbuf.length;i++){ const x=(bbuf[i]-128)/128; tbuf[i-RN]=(bbuf[i-RN]-128)/128; tbuf[i]=x; s+=x*x; } }
+  return Math.sqrt(s/RN); }
+// 말소리·웃음은 같은 물결이 되풀이되고(0.5~1), 바람 소리는 뒤죽박죽(0.1~0.4) → 되풀이 정도로 구별. 소리 내용은 보지 않음
+const RN=1024; let vo=0.7, voT=0, voAsk=0, voOff=false;
+function voiceness(){
+  const D=Math.max(1,Math.round(ac.sampleRate/12000)), n=tbuf.length/D|0, fs=ac.sampleRate/D, d=new Float32Array(n); let p=0, best=0;
+  for(let i=0;i<n;i++){ let m=0; for(let j=0;j<D;j++) m+=tbuf[i*D+j]; m/=D; d[i]=i?m-p:0; p=m; }
+  for(let L=Math.floor(fs/420);L<=fs/85;L++){ let a=0,b=0,c=0; for(let i=0;i+L<n;i++){ a+=d[i]*d[i+L]; b+=d[i]*d[i]; c+=d[i+L]*d[i+L]; } best=Math.max(best,a/Math.sqrt(b*c+1e-20)); }
+  return best;
+}
+function windOnly(r,dt){ // 목소리로 들리면 바람으로 치지 않음
+  if(voOff) return r;
+  if(r<micThr()){ if(state==='wait') vo+=(0.7-vo)*ease(0.1,dt); return r; } // 조용할 땐 중립으로 → 첫 순간 잠깐 확인하고 시작
+  vo+=(voiceness()-vo)*ease(0.15,dt);
+  const k=Math.max(0,Math.min(1,(0.6-vo)/0.14)); if(k<0.3) voT+=dt;
+  return r*k;
+}
+function voiceMsg(){
+  if(voT>2&&voAsk<2){ voAsk=2; setMsg('🗣️ 목소리로는 안 꺼져!<small>주변이 시끄러우면 조용한 곳에서 다시!</small><button class="alt" id="voB">🌬️ 나 진짜 불었는데?</button><button class="alt" id="altB">👆 손가락으로 할래</button>'); $('#altB').onclick=()=>begin('finger'); $('#voB').onclick=()=>{ voOff=true; reset(); }; }
+  else if(voT>0.7&&!voAsk){ voAsk=1; setMsg('🗣️ 목소리로는 안 꺼져!<small>입을 동그랗게 모아서 바람만 후~~~</small>'); }
+}
 
 /* ---------- 손가락 ---------- */
 let fDist=0, fLast=null, fId=null, fPos=null; // 한 손가락만 추적(두 손가락 사이를 오간 거리가 바람이 되지 않게)
@@ -325,7 +345,7 @@ async function begin(m){
   reset();
 }
 function reset(){
-  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; taunts=[]; fDist=0; waitT=0; afterT=0; passed=false; fLast=null; fId=null; fPos=null;
+  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; vo=0.7; voT=0; voAsk=0; taunts=[]; fDist=0; waitT=0; afterT=0; passed=false; fLast=null; fId=null; fPos=null;
   $('#muteBtn').hidden=true; $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
   if(mode==='mic'){ state='calib'; calib=0; ambient=[]; setMsg('🤫 주변 소리 듣는 중…<small>잠깐만 조용히!</small>'); }
   else { state='wait'; setMsg('👆 촛불 위를 구석구석 빠르게 문질러!<small>손가락 근처 초부터 꺼져요 · 딱 3초</small>'); }
@@ -351,7 +371,8 @@ function falseStart(){
   if(litCount()<N) newCake(); else for(const c of candles) c.e=0;
   state='wait'; wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; passed=false; pops=[]; windSound(0); if(waitT<0) waitT=8;
   $('#gauge').style.transform='scaleX(1)'; updCnt();
-  setMsg(mode==='mic'?'😮 방금 건 숨 아니지?<small>안 쳤어! 준비되면 길게 후~~~</small>':'👆 너무 짧았어, 안 쳤어!<small>3초 동안 쉬지 말고 문질러!</small>');
+  if(mode==='mic'&&voT>0.3){ voAsk=0; voT=Math.max(voT,0.71); voiceMsg(); }
+  else setMsg(mode==='mic'?'😮 방금 건 숨 아니지?<small>안 쳤어! 준비되면 길게 후~~~</small>':'👆 너무 짧았어, 안 쳤어!<small>3초 동안 쉬지 말고 문질러!</small>');
 }
 function endBreath(){
   state='after'; afterT=0; pops=[]; windSound(0); learnMic();
@@ -447,12 +468,13 @@ function frame(now){
       setMsg(`💨 폰 아래쪽 마이크에 대고 후~~~!<small>딱 한 숨, 최대 4초</small>`); }
   } else if(state==='wait'||state==='blow'){
     let raw=0;
-    if(mode==='mic'){ const r=micRms(); raw=micPower(r,dt); setLvl(raw); if(state==='wait') rPk*=Math.exp(-dt*3); } // 기다리는 동안의 '탁' 소리는 감도 기준에서 잊음
+    if(mode==='mic'){ const r=windOnly(micRms(),dt); raw=micPower(r,dt); setLvl(raw); if(state==='wait') rPk*=Math.exp(-dt*3); } // 기다리는 동안의 '탁' 소리는 감도 기준에서 잊음
     else { const sp=fDist/dt; fDist=0; raw=fingerPower(sp); }
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
       waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; act=0; setMsg(''); }
-      else if(waitT>10){ waitT=-1e9; if(mode==='mic') altMsg('🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small>'); else setMsg('👆 촛불 위를 빠르게 문질러 봐!'); }
+      else if(mode==='mic'&&voT>0.7&&voAsk<2&&(voT>2||!voAsk)) voiceMsg();
+      else if(waitT>10&&voAsk<2){ waitT=-1e9; if(mode==='mic') altMsg('🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small>'); else setMsg('👆 촛불 위를 빠르게 문질러 봐!'); }
     }
     if(state==='blow'){
       w=wS; breath+=dt; applyWind(dt,w); windSound(w);

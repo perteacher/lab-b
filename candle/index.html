@@ -156,8 +156,15 @@ function newCake(){
 function lay(w,h,sc){ // 화면 크기에 맞춘 케이크 위치
   const land=w>h*1.2;
   const rx=Math.min(w*(land?0.3:0.44),h*0.42)*(sc||1), cx=land?w*0.33:w/2, cy=land?h*0.5:h*(h/w>1.9?0.36:0.38);
+  if(!sc&&lift>0&&!land){ const u=unc(rx,cy), k=1+(u.k-1)*lift, y=cy+(u.cy-cy)*lift, x=rx*k; return {rx:x,ry:x*0.34,cx,cy:y,bh:x*0.42}; }
   return {rx,ry:rx*0.34,cx,cy,bh:rx*0.42};
 }
+// 첫 화면·결과 화면: 글자가 케이크를 가리지 않게 글자 위 빈 곳으로 올림(좁으면 조금 작게). 게임 중엔 제자리
+let lift=0, boxTop=0;
+function unc(rx,cy){ const top=14, up=0.64, dn=0.62, room=boxTop-6-top, k=Math.max(0.6,Math.min(1,room/(rx*(up+dn)))); return {k,cy:Math.min(cy,Math.max(top+rx*k*up,boxTop-6-rx*k*dn))}; }
+function moveCake(dt){ const b=state==='title'?$('#titleOv .box'):state==='result'?$('#resOv .box'):null;
+  if(b) boxTop=b.getBoundingClientRect().top;
+  const to=b?1:0; lift=RM||state==='title'?to:lift+(to-lift)*ease(0.14,dt); if(Math.abs(to-lift)<0.004) lift=to; }
 function litCount(){ let n=0; for(const c of candles) if(c.lit) n++; return n; }
 
 /* ---------- 그리기 ---------- */
@@ -180,7 +187,7 @@ function drawCake(g,L){ const {rx,ry,cx,cy,bh}=L;
 }
 // 매 프레임 같은 그림(접시·케이크)과 불빛 번짐은 한 번만 그려 두고 재사용 → 느린 폰에서도 안 끊기게
 let cakeC=null, cakeKey='', glowC=null;
-function cakeLayer(L){ const k=[W,H,DPR].join(); if(k!==cakeKey||!cakeC){ cakeKey=k; const bw=L.rx*2.6, bh=L.bh+L.ry*3.2;
+function cakeLayer(){ const k=[W,H,DPR].join(), L=lay(W,H,1); if(k!==cakeKey||!cakeC){ cakeKey=k; const bw=L.rx*2.6, bh=L.bh+L.ry*3.2;
     cakeC=document.createElement('canvas'); cakeC.width=Math.ceil(bw*DPR); cakeC.height=Math.ceil(bh*DPR);
     const g=cakeC.getContext('2d'); g.scale(DPR,DPR); g.translate(L.rx*1.3-L.cx,L.ry*1.2-L.cy); drawCake(g,L); }
   return cakeC; }
@@ -195,7 +202,7 @@ function drawScene(g,w,h,t,wind,sc){
   bg.addColorStop(0.5,`rgba(${30+50*glow|0},${18+28*glow|0},${40+10*glow|0},1)`);
   bg.addColorStop(1,'#0b0712'); g.fillStyle=bg; g.fillRect(0,0,w,h);
   const {rx,ry,cx,cy,bh}=L;
-  if(g===ctx){ const k=cakeLayer(L); g.drawImage(k,cx-rx*1.3,cy-ry*1.2,k.width/DPR,k.height/DPR); } else drawCake(g,L);
+  if(g===ctx){ g.drawImage(cakeLayer(),cx-rx*1.3,cy-ry*1.2,rx*2.6,bh+ry*3.2); } else drawCake(g,L);
   // 초
   const ch=rx*0.2, cw=Math.max(3,rx*0.036);
   for(const c of candles){
@@ -408,10 +415,13 @@ function showResult(){
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
   result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
   countUp(n,againLabel(n,prev)); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
-  const chips=[]; chips.push(`<span class="chip">${mode==='mic'?'🎤 불어서':'👆 손가락'}</span>`);
-  if(isBest&&prev>0) chips.push(`<span class="chip win">🏅 최고 기록! (+${n-prev})</span>`); else if(!isBest&&prev>0) chips.push(`<span class="chip">🏅 내 최고 ${prev}</span>`);
-  if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
+  // 칩은 중요한 순서로 2개까지만: 친구 승패 > 새 기록 > 장난 초 > 내 최고
+  const chips=[];
   if(fr){ const d=n-fr.c; chips.push(`<span class="chip ${d>0?'win':d<0?'lose':''}">💌 친구 ${fr.c} vs 나 ${n} → ${d>0?'이겼다!':d<0?'졌다…':'무승부'}</span>`); }
+  if(isBest&&prev>0) chips.push(`<span class="chip win">🏅 최고 기록! (+${n-prev})</span>`);
+  if(tricks) chips.push(`<span class="chip">😈 장난 초 부활 ×${tricks}</span>`);
+  if(!isBest&&prev>0) chips.push(`<span class="chip">🏅 내 최고 ${prev}</span>`);
+  chips.length=Math.min(2,chips.length);
   $('#rChips').innerHTML=chips.join('');
   $('#modeBtn').textContent=mode==='mic'?'👆 손가락 모드로 해보기':'🎤 불어서 하기로 해보기';
   $('#resOv').hidden=false; $('#muteBtn').hidden=false; $('#hud').classList.add('off');
@@ -496,7 +506,7 @@ function frame(now){
   for(const s of smoke){ s.a+=dt; s.y-=dt*0.18; s.x+=s.vx*dt+Math.sin(s.a*3)*0.002; } smoke=smoke.filter(s=>s.a<s.life);
   for(const p of pops) p.a+=dt; pops=pops.filter(p=>p.a<1.4);
   for(const c of confetti){ if(c.g) c.vy=Math.min(0.35,c.vy+c.g*dt); c.x+=c.vx*dt; c.y+=c.vy*dt; c.r+=c.vr*dt; } confetti=confetti.filter(c=>c.y<1.1);
-  ctx.setTransform(DPR,0,0,DPR,0,0); drawScene(ctx,W,H,T,w);
+  moveCake(dt); ctx.setTransform(DPR,0,0,DPR,0,0); drawScene(ctx,W,H,T,w);
   requestAnimationFrame(frame);
 }
 function setLvl(r){ $('#lvl').style.height=Math.min(100,r*100)+'%'; }

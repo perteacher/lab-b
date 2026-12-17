@@ -280,6 +280,14 @@ async function startMic(){
 function stopMic(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; an=null; } }
 // 폰마다 마이크 소리 크기가 달라서: 이 폰에서 들은 '제일 센 후~'(micPk)를 기준으로 세기를 맞춤
 let micPk=0, rEma=0, rPk=0; try{ const v=parseFloat(localStorage.getItem('cdl_mic')); if(v>0.01&&v<1) micPk=v; }catch(_){}
+// 듣는 중에 성급하게 불면 그 바람이 '주변 소리'가 되어 먹통이 됨 → ① 결과 화면에서 들어 둔 조용한 소리를 함께 참고 ② 기다리는 동안 0.3초 넘게 훨씬 조용해지면 기준을 낮춤
+let resAmb=[], floor0=0, lowT=0, lowS=0, lowN=0;
+function lowFloor(r,dt){
+  if(r>=floorR*0.5){ lowT=lowS=lowN=0; return; }
+  lowT+=dt; lowS+=r; lowN++; if(lowT<0.3) return;
+  floorR=lowS/lowN; lowT=lowS=lowN=0;
+  if(floor0>0.012&&floorR<floor0/2.5){ floor0=0; waitT=0; setMsg('😮 앗, 아직 듣는 중이었어!<small>이제 진짜로! 길게 후~~~</small>'); }
+}
 function micThr(){ return Math.max(0.007,Math.min(0.08,floorR<0.004?floorR*3+0.003:floorR*2.5)); } // 아주 조용하게 잡히는 마이크도 들리게
 function micPower(r,dt){
   const thr=micThr();
@@ -342,6 +350,7 @@ async function begin(m){
   const id=++beginId; mode=m; state='ready'; ensureAudio(); demo=false;
   $('#titleOv').hidden=true; $('#resOv').hidden=true; $('#copyBox').style.display='none';
   if(m==='mic'){
+    if(!stream) resAmb=[]; // 마이크를 새로 켜면 예전 소리는 버림
     setMsg('🎤 마이크 켜는 중…');
     // 앱 안 브라우저에서는 허락 창이 안 뜨고 멈춰 있을 수 있음 → 5초 뒤 빠져나갈 버튼
     const wt=setTimeout(()=>{ if(id===beginId) altMsg('🎤 마이크 허락을 기다리는 중…<small>허락 창이 안 보이면 손가락으로도 할 수 있어요</small>'); },5000);
@@ -411,7 +420,7 @@ function againLabel(n,top){
   return b?`🔁 ${b[0]}개만 더 → ${b[1]}!`:'🔁 한 숨 더!';
 }
 function showResult(){
-  state='result'; idleT=0; const n=N-litCount(); const t=titleOf(n);
+  state='result'; idleT=0; resAmb=[]; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
   result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
   countUp(n,againLabel(n,prev)); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
@@ -474,11 +483,11 @@ function frame(now){
       if(demoT>5.5) demoT=0; }
   } else if(state==='calib'){
     ambient.push(micRms()); calib+=dt; setLvl(ambient[ambient.length-1]/0.3);
-    if(calib>0.7){ const s=ambient.slice().sort((a,b)=>a-b); floorR=s[s.length>>1]; state='wait'; waitT=0;
+    if(calib>0.7){ const s=ambient.slice().sort((a,b)=>a-b); floorR=s[s.length>>1]; if(resAmb.length>40){ const a=resAmb.sort((x,y)=>x-y); floorR=Math.min(floorR,a[a.length*0.3|0]*1.3); } floor0=floorR; lowT=lowS=lowN=0; state='wait'; waitT=0;
       setMsg(`💨 폰 아래쪽 마이크에 대고 후~~~!<small>딱 한 숨, 최대 4초</small>`); }
   } else if(state==='wait'||state==='blow'){
     let raw=0;
-    if(mode==='mic'){ const r=windOnly(micRms(),dt); raw=micPower(r,dt); setLvl(raw); if(state==='wait') rPk*=Math.exp(-dt*3); } // 기다리는 동안의 '탁' 소리는 감도 기준에서 잊음
+    if(mode==='mic'){ const r0=micRms(); if(state==='wait') lowFloor(r0,dt); const r=windOnly(r0,dt); raw=micPower(r,dt); setLvl(raw); if(state==='wait') rPk*=Math.exp(-dt*3); } // 기다리는 동안의 '탁' 소리는 감도 기준에서 잊음
     else { const sp=fDist/dt; fDist=0; raw=fingerPower(sp); }
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
@@ -500,7 +509,7 @@ function frame(now){
     const all=litCount()===0&&!candles.some(c=>c.relit>0);
     if(all&&!partyOn){ if(afterT<0.8) setMsg('…'); else startParty(); }
     if(afterT>(partyOn?3:all?9:taunts.length?1.9:1.3)) { setMsg(''); showResult(); }
-  } else if(state==='result'){ applyWind(dt,0); if(stream&&(idleT+=dt)>20) stopMic(); } // 결과만 보고 있으면 마이크 끔('한 숨 더'에서 다시 켬)
+  } else if(state==='result'){ applyWind(dt,0); if(stream){ resAmb.push(micRms()); if(resAmb.length>150) resAmb.shift(); if((idleT+=dt)>20) stopMic(); } } // 결과만 보고 있으면 마이크 끔('한 숨 더'에서 다시 켬)
   if(partyOn) party=Math.min(1,party+dt*5);
   // 입자
   for(const s of smoke){ s.a+=dt; s.y-=dt*0.18; s.x+=s.vx*dt+Math.sin(s.a*3)*0.002; } smoke=smoke.filter(s=>s.a<s.life);

@@ -45,7 +45,7 @@ h1{margin:0 0 6px;font-size:1.9rem;line-height:1.2}
 .row{display:flex;gap:8px}.row .btn{flex:1}
 .fine{font-size:.75rem;color:#9488ad;margin-top:10px;line-height:1.5}
 .best{font-size:.9rem;color:#c8f08a;font-weight:800;margin:-4px 0 10px}
-.friend{background:#3a1f4d;border:2px solid #ff8fc8;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-weight:800;font-size:.95rem;line-height:1.45}
+.friend small{font-size:.85rem;color:#ffc6e4}.friend{background:#3a1f4d;border:2px solid #ff8fc8;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-weight:800;font-size:.95rem;line-height:1.45}
 .back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;color:#bfb3d8;text-decoration:none;font-size:.85rem;font-weight:800;background:#00000055;padding:6px 10px;border-radius:99px}
 .big{font-size:3.6rem;font-weight:900;line-height:1;margin:0;text-shadow:0 2px 14px #140d1f,0 0 5px #140d1f}
 .big small{font-size:1.4rem;opacity:.6}
@@ -346,7 +346,7 @@ function altMsg(h){ setMsg(h+'<button class="alt" id="altB">👆 손가락으로
 function showTitle(){
   state='title'; $('#titleOv').hidden=false; $('#resOv').hidden=true; $('#hud').classList.add('off'); setMsg('');
   const b=Math.max(best.mic,best.finger); if(b){ $('#bestLine').textContent=`🏅 내 최고 한 숨 ${b}개`; $('#bestLine').hidden=false; }
-  if(fr){ $('#friend').innerHTML=`💌 친구는 한 숨에 <b>${fr.c}개</b> 껐대 (${fr.m==='finger'?'👆':'🎤'})<br>이길 수 있어?`; $('#friend').hidden=false;
+  if(fr){ $('#friend').innerHTML=`💌 친구는 한 숨에 <b>${fr.c}개</b> 껐대!<br><small>${fr.m==='finger'?'👆 손가락으로':'🎤 불어서'}</small> · 이길 수 있어?`; $('#friend').hidden=false;
     if(fr.m==='finger'){ const a=$('#micBtn'), b=$('#fingerBtn'); a.className='btn sub'; b.className='btn'; b.textContent='👆 친구처럼 손가락으로 하기'; a.before(b); } }
   newCake(); for(const c of candles) c.trick=false; demo=true;
 }
@@ -422,7 +422,7 @@ function againLabel(n,top){
   if(n<top) g.push([Math.min(N,top+1)-n,top===N?'또 60개':'신기록']);
   const t=TITLES.find(x=>x[0]>n); if(t) g.push([t[0]-n,t[0]===N?'60개 전부':t[1]]);
   let b=null; for(const x of g) if(x[0]<=6&&(!b||x[0]<b[0])) b=x;
-  return b?`🔁 ${b[0]}개만 더 → ${b[1]}!`:'🔁 한 숨 더!';
+  return b?`🔁 ${b[0]}개만 더 → ${b[1]}!`:fr&&n<fr.c?`🔁 복수전! (친구 ${fr.c}개)`:'🔁 한 숨 더!';
 }
 function showResult(){
   state='result'; idleT=0; resAmb=[]; const n=N-litCount(); const t=titleOf(n);

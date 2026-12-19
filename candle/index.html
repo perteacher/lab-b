@@ -327,7 +327,7 @@ function voiceMsg(){
 }
 
 /* ---------- 손가락 ---------- */
-let fDist=0, fLast=null, fId=null, fPos=null; // 한 손가락만 추적(두 손가락 사이를 오간 거리가 바람이 되지 않게)
+let missT=0, fDist=0, fLast=null, fId=null, fPos=null; // 한 손가락만 추적(두 손가락 사이를 오간 거리가 바람이 되지 않게)
 cv.addEventListener('pointerdown',e=>{ fId=e.pointerId; fLast=[e.clientX,e.clientY]; fPos=fLast; ensureAudio(); });
 cv.addEventListener('pointermove',e=>{ if(mode!=='finger'||!fLast||e.pointerId!==fId) return; fDist+=Math.hypot(e.clientX-fLast[0],e.clientY-fLast[1]); fLast=[e.clientX,e.clientY]; fPos=fLast; });
 function fUp(e){ if(e.pointerId===fId){ fLast=null; fId=null; } }
@@ -366,7 +366,7 @@ async function begin(m){
   reset();
 }
 function reset(){
-  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; vo=0.7; voT=0; voAsk=0; taunts=[]; fDist=0; waitT=0; afterT=0; passed=false; fLast=null; fId=null; fPos=null;
+  newCake(); wS=0; breath=0; quiet=0; tricks=0; rEma=0; rPk=0; vo=0.7; voT=0; voAsk=0; taunts=[]; fDist=0; waitT=0; afterT=0; missT=0; passed=false; fLast=null; fId=null; fPos=null;
   $('#muteBtn').hidden=true; $('#hud').classList.remove('off'); $('#gauge').style.transform='scaleX(1)'; updCnt();
   if(mode==='mic'){ state='calib'; calib=0; ambient=[]; setMsg('🤫 주변 소리 듣는 중…<small>잠깐만 조용히!</small>'); }
   else { state='wait'; setMsg('👆 촛불 위를 구석구석 빠르게 문질러!<small>손가락 근처 초부터 꺼져요 · 딱 3초</small>'); }
@@ -496,7 +496,9 @@ function frame(now){
     else { const sp=fDist/dt; fDist=0; raw=fingerPower(sp); }
     wS+=(raw-wS)*ease(raw>wS?(mode==='mic'?0.5:0.25):0.12,dt);
     if(state==='wait'){
-      waitT+=dt; if(wS>0.1){ state='blow'; breath=0; quiet=0; act=0; setMsg(''); }
+      waitT+=dt; const fm=mode==='finger'&&wS>0.1?fingerUV():null, miss=fm&&(fm.v>1.6||fm.v<-2.2||Math.abs(fm.u)>1.35); // 케이크 몸통·빈 곳을 문지르면 숨을 쓰지 않고 위치만 알려 줌
+      if(miss){ wS=0; if(!missT){ missT=1; setMsg('👆 거긴 촛불이 없어!<br><b>불꽃 바로 위</b>를 문질러~',1); } }
+      else if(wS>0.1){ state='blow'; breath=0; quiet=0; act=0; setMsg(''); }
       else if(mode==='mic'&&voT>0.7&&voAsk<2&&(voT>2||!voAsk)) voiceMsg();
       else if(waitT>10&&voAsk<2){ waitT=-1e9; if(mode==='mic') altMsg('🤔 바람 소리가 안 들려요<small>마이크(폰 아래쪽)에 더 가까이 대고 세게!</small>'); else setMsg('👆 촛불 위를 빠르게 문질러 봐!'); }
     }

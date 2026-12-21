@@ -424,10 +424,13 @@ function againLabel(n,top){
   let b=null; for(const x of g) if(x[0]<=6&&(!b||x[0]<b[0])) b=x;
   return b?`🔁 ${b[0]}개만 더 → ${b[1]}!`:fr&&n<fr.c?`🔁 복수전! (친구 ${fr.c}개)`:'🔁 한 숨 더!';
 }
+// 줄 이야기를 하는 멘트는 실제로 그 줄이 꺼졌을 때만(손가락 모드는 아무 줄이나 꺼짐)
+const rowOut=k=>ROWS[k]-candles.filter(c=>c.k===k&&c.lit).length;
+function pickCmt(a){ const o=a.filter(s=>s.startsWith('앞줄')?rowOut(0)===ROWS[0]:s.startsWith('뒷줄')?rowOut(5)>0:true); return o[Math.random()*o.length|0]; }
 function showResult(){
   state='result'; idleT=0; resAmb=[]; const n=N-litCount(); const t=titleOf(n);
   const prev=best[mode]; const isBest=n>prev; if(isBest){ best[mode]=n; try{ localStorage.setItem('cdl_best',JSON.stringify(best)); }catch(_){} }
-  result={n,title:t[1],cmt:t[2][Math.random()*t[2].length|0],mode,tricks,isBest,prev,rows:rowLine()};
+  result={n,title:t[1],cmt:pickCmt(t[2]),mode,tricks,isBest,prev,rows:rowLine()};
   countUp(n,againLabel(n,prev)); $('#rTitle').textContent=t[1]; $('#rCmt').textContent=result.cmt; $('#rRows').innerHTML=`<small>앞줄</small> ${result.rows} <small>뒷줄</small>`;
   // 칩은 중요한 순서로 2개까지만: 친구 승패 > 새 기록 > 장난 초 > 내 최고
   const chips=[];

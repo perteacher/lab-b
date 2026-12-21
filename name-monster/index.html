@@ -58,7 +58,7 @@ input:focus{border-color:var(--acc)}
 .wrapCv{position:relative}
 .tapHint{font-size:.78rem;color:var(--dim);margin-top:-4px;letter-spacing:-.02em;white-space:nowrap}.tapHint.love{color:#ff8fc0;font-weight:700}
 #vs{display:none;width:100%;max-width:380px;background:#2e2256;border:2px dashed var(--acc);border-radius:14px;padding:6px 10px;align-items:center;gap:8px;text-align:left}#vs.on{display:flex}#result.vsm .dex{order:1;margin-top:6px}#vs canvas{width:46px;height:46px;flex:none}#vs .t{font-size:.84rem;line-height:1.35;min-width:0}#vs .t b{color:var(--acc)}#vs .vsw{font-weight:900;color:#ff5fa2;font-size:1.05rem;flex:none}#vs .vbar{height:7px;border-radius:4px;background:#1b1533;margin:2px 0 3px;overflow:hidden}#vs .vbar i{display:block;height:100%;width:0;background:#ff5fa2;border-radius:4px}#vs .vpc{font-weight:900;color:#ffd23f;display:inline-block}#vs .vpc.done{animation:vpop .35s}@keyframes vpop{50%{transform:scale(1.35)}}
-#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center;word-break:keep-all}
+#toast{position:fixed;width:max-content;box-sizing:border-box;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:90vw;text-align:center;word-break:keep-all}
 #toast.on{opacity:1}
 #saveOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(10,8,22,.98);text-align:center}
 #saveOv.on{display:flex}
@@ -391,6 +391,7 @@ setMute(muted); $('#muteBtn').addEventListener('click',()=>setMute(!muted));
 
 /* ---------- 화면 전환 ---------- */
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
+function iga(s){ const c=s.charCodeAt(s.length-1)-0xAC00; return c>=0&&c<11172&&c%28?'이':'가'; }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2200); }
 
 /* ---------- 첫 화면 데모 ---------- */
@@ -475,7 +476,7 @@ function updHint(){ const th=document.querySelector('.tapHint'); if(!th) return;
 function addHeart(fx,fy,big){ hearts.push({x:fx,y:fy,vx:(Math.random()-0.5)*0.25,s:big?1.4:0.8+Math.random()*0.5,b:performance.now()/1000,e:Math.random()<0.5?'💖':'💕'}); if(hearts.length>40) hearts.shift(); }
 $('#monCv').addEventListener('pointerdown',e=>{ e.preventDefault(); const cvr=$('#monCv').getBoundingClientRect(); petMon((e.clientX-cvr.left)/cvr.width,(e.clientY-cvr.top)/cvr.height); });
 function petMon(fx,fy){ poke=1; addHeart(isFinite(fx)?fx:0.5,isFinite(fy)?fy:0.4);
-  petN++; let justLoved=false; if(petN===10){ justLoved=true; for(let i=0;i<12;i++) addHeart(0.2+Math.random()*0.6,0.3+Math.random()*0.5,true); toast(`💖 ${cur.mname}이(가) 너를 주인으로 인정했다!`); sPop(4); vib([30,40,30]); markLoved(); } sVoice(cur); vib(15); const b=$('#bubble'); const vl=petN>10||(petN===10&&!justLoved)?cur.vLove:petN<=3?cur.vShy:cur.voices; b.textContent=petN===10&&justLoved?'주인님…! 💖':vl[(voiceI++ + cur.no)%vl.length]; updHint(); const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); }
+  petN++; let justLoved=false; if(petN===10){ justLoved=true; for(let i=0;i<12;i++) addHeart(0.2+Math.random()*0.6,0.3+Math.random()*0.5,true); toast(`💖 ${cur.mname}${iga(cur.mname)} 너를 주인으로 인정했다!`); sPop(4); vib([30,40,30]); markLoved(); } sVoice(cur); vib(15); const b=$('#bubble'); const vl=petN>10||(petN===10&&!justLoved)?cur.vLove:petN<=3?cur.vShy:cur.voices; b.textContent=petN===10&&justLoved?'주인님…! 💖':vl[(voiceI++ + cur.no)%vl.length]; updHint(); const r=$('#monCv'); b.style.left=(r.offsetWidth*0.8)+'px'; b.style.top=(r.offsetHeight*0.3)+'px'; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),900); }
 
 /* PC 키보드: 스페이스·엔터로 알 두드리기/쓰다듬기, Esc로 닫기 */
 document.addEventListener('keydown',e=>{

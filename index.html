@@ -8,8 +8,8 @@
 <meta name="description" content="AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실. 로그인·광고 없음.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="lab-b 🧪 매주 하나씩 생기는 이상한 웹앱">
-<meta property="og:description" content="이번 주: 🎂 한 숨에 촛불 끄기 — 초 60개 케이크, 딱 한 숨에 몇 개?">
-<meta property="og:image" content="https://perteacher.github.io/lab-b/candle/og.jpg">
+<meta property="og:description" content="이번 주: 💣 말하고 넘겨! 폭탄 돌리기 — 언제 터질지 아무도 몰라">
+<meta property="og:image" content="https://perteacher.github.io/lab-b/bomb/og.jpg">
 <meta property="og:url" content="https://perteacher.github.io/lab-b/">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -39,6 +39,13 @@ footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
   <p class="lead">AI가 매주 하나씩 스스로 기획하고 만드는 가벼운 웹앱 실험실.<br>2026년 12월, 4주 동안 4개.</p>
 
   <!-- APPS: 이번 주 앱이 맨 위 -->
+  <a class="card new" href="bomb/">
+    <span class="tag">4주차 · NEW 🔥</span>
+    <h2>💣 말하고 넘겨! 폭탄 돌리기</h2>
+    <p>제시어에 맞는 말을 외치고 '넘기기' → 폰을 옆 사람에게. 언제 터질지는 아무도 몰라. 연말 모임·교실용, 혼자면 몇 개나 말하나 도전!</p>
+    <div class="meta"><span class="chip">👥 여럿이 · 혼자도</span><span class="chip">👆 탭만</span><span class="chip">⏳ 한 판 30초</span><span class="chip me" id="bmbBest" hidden></span></div>
+    <div class="go">불 붙이러 가기 →</div>
+  </a>
   <a class="card" href="candle/">
     <span class="tag old">3주차 · 완성 ✅</span>
     <h2>🎂 한 숨에 촛불 끄기</h2>
@@ -63,14 +70,13 @@ footer{color:#555;font-size:.8rem;margin-top:24px;line-height:1.6}
     <div class="go">바로 해보기 →</div>
   </a>
 
-  <div class="soon">4주차 앱은 12월 22일에 등장 🔒</div>
-
   <footer>로그인·광고·추적 없음. 기록은 각자 기기 안에만 저장돼요.<br>by perteacher × Claude</footer>
 </main>
 <script>
 try{var b=parseFloat(localStorage.getItem('hsw_best'));if(b>0){var e=document.getElementById('hswBest');e.textContent='🏅 내 최고 '+b.toFixed(1)+'점';e.hidden=false}}catch(_){}
 try{var d=JSON.parse(localStorage.getItem('nm_dex')||'[]');if(d.length){var e2=document.getElementById('nmDex');e2.textContent='📖 내 도감 '+d.length+'마리';e2.hidden=false}}catch(_){}
 try{var c=JSON.parse(localStorage.getItem('cdl_best')||'{}');var m=Math.max(c.mic|0,c.finger|0);if(m){var e3=document.getElementById('cdlBest');e3.textContent='🏅 내 최고 '+m+'개';e3.hidden=false}}catch(_){}
+try{var bb=JSON.parse(localStorage.getItem('bmb_best')||'{}');if(bb.n){var e4=document.getElementById('bmbBest');e4.textContent='🏅 최고 '+bb.n+'번 넘김';e4.hidden=false}}catch(_){}
 </script>
 </body>
 </html>

@@ -50,7 +50,12 @@ body.fr .sub{font-size:.88rem;margin-top:4px}
 .topic .r{font-size:.78rem;color:#8a5a3e;margin-top:4px;font-weight:700}
 .topic.flip{animation:flip .55s ease-out}
 @keyframes flip{0%{transform:rotateX(90deg);opacity:0}60%{transform:rotateX(-12deg);opacity:1}100%{transform:none}}
-#stage{position:relative;flex:1;width:100%;min-height:120px;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;flex:1;width:100%;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#bcv{will-change:transform}
+#cnt.bump{animation:bump .3s ease-out}
+@keyframes bump{0%{transform:scale(1.6);background:#ffd23f;color:#1a0f0f}100%{transform:none}}
+.streak{position:absolute;left:50%;top:50%;height:4px;border-radius:4px;background:linear-gradient(90deg,#fff0,#fff9);pointer-events:none;animation:streak .32s ease-out forwards}
+@keyframes streak{0%{transform:translateX(-40px) scaleX(.3);opacity:0}30%{opacity:1}100%{transform:translateX(120px) scaleX(1);opacity:0}}
 #bcv{width:min(78vw,300px);max-height:100%;aspect-ratio:1;height:auto}
 #cnt{position:absolute;right:4px;top:6px;background:#ffffff14;border-radius:99px;padding:5px 12px;font-weight:900;font-size:1rem}
 #msg{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:900;color:#ffd2b0;font-size:1rem;min-height:1.3em}
@@ -278,7 +283,7 @@ function startGame(){
   $('#copyBox').style.display='none';
   sLight(); vib(30);
   // 가짜 고요: 60% 확률로 중후반에 째깍이 잠깐 멈춤 (멈췄나? 싶을 때 다시 빨라짐)
-  hush=null; hushShown=false; beatAt=0;
+  hush=null; hushShown=false; beatAt=0; flyAt=-1e9; cv.style.transform="";
   if(Math.random()<.6){ const at=fuseT*(.45+Math.random()*.3); const d=Math.min(.9+Math.random()*.8, fuseT*.9-at); if(d>.5) hush={at,to:at+d}; }
   document.body.style.backgroundColor='';
   lastNow=performance.now(); lastPass=lastNow; nextTick=lastNow+500;
@@ -304,10 +309,18 @@ function loop(now){
   wobV+=(-wob*0.12)-wobV*0.08; wob+=wobV;
   const jit=RM?0:(p>.6?Math.sin(now/22)*.03*(p-.6)*2.5:0);
   drawBomb(g,600,heat,fuse,wob+jit,now/1000,true);
+  cv.style.transform=flyXf(now);
   const vg=p>.7?Math.min(1,(p-.7)/.3)*(.55+.45*Math.sin(now/140)):0;
   document.body.style.backgroundColor=vg>.02?`rgb(${mix([26,15,15],[96,14,10],vg)})`:'';
   raf=requestAnimationFrame(loop);
 }
+// 넘길 때 폭탄이 옆으로 휙 날아갔다가 반대편에서 날아 들어옴
+let flyAt=-1e9; const FLY=380;
+function flyXf(now){ const k=(now-flyAt)/FLY; if(k<0||k>=1) return ''; const W=cv.getBoundingClientRect().width||300;
+  if(RM) return `scale(${1+.08*Math.sin(k*Math.PI)})`;
+  if(k<.42){ const e=k/.42, x=e*e*W*1.25; return `translate(${x}px,${-Math.sin(e*Math.PI)*W*.12}px) rotate(${e*40}deg) scale(${1-e*.25})`; }
+  const e=(k-.42)/.58, o=1-Math.pow(1-e,3), x=-(1-o)*W*1.25; return `translate(${x}px,0) rotate(${-(1-o)*30}deg) scale(${.75+o*.25})`; }
+function streaks(){ if(RM) return; const st=$('#stage'); for(let i=0;i<3;i++){ const d=document.createElement('div'); d.className='streak'; d.style.width=(50+Math.random()*60)+'px'; d.style.marginTop=(-40+i*40+Math.random()*16)+'px'; d.style.animationDelay=(i*30)+'ms'; st.appendChild(d); setTimeout(()=>d.remove(),450); } }
 const MSG_FAST=['⚡ 번개 넘기기!','💨 빠르다!','⚡ 거의 패스 장인'], MSG_SLOW=['🐢 휴~ 겨우!','😮‍💨 아슬아슬했다','🐢 고민 오래 했지?'], MSG_MID=['👍 좋아, 다음!','🔁 넘어간다~','✋ 받아!','👉 다음 사람!'];
 function doPass(){
   if(state!=='play'||paused||ended) return;
@@ -316,6 +329,7 @@ function doPass(){
   $('#cnt').textContent='👉 '+passes.length;
   const m=d<1.5?MSG_FAST:d>=5?MSG_SLOW:MSG_MID; $('#msg').textContent=m[Math.random()*m.length|0];
   wobV+=(Math.random()<.5?-1:1)*.06; sPass(); vib(20);
+  flyAt=now; streaks(); const c=$('#cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
 }
 const pb=$('#passBtn');
 pb.addEventListener('pointerdown',e=>{ e.preventDefault(); pb.classList.add('dn'); doPass(); });

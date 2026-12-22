@@ -113,6 +113,10 @@ body{transition:background-color .2s}
   #passBtn .ph{display:none} #passBtn .tv{display:inline}
   #passBtn{grid-column:2;grid-row:2;height:auto;font-size:clamp(2rem,3.4vw,3rem);border-radius:32px} #passBtn small{font-size:.45em}
   #pauseOv{font-size:2.2rem} #pauseOv small{font-size:1.2rem}
+  #boom{max-width:1200px;display:grid;grid-template-columns:1fr 1.1fr;grid-template-areas:"bang pen" "ttl pen" "stat pen" "emo hint" ". btns" ". cb";grid-template-rows:auto auto auto auto auto auto;gap:10px 40px;align-content:center;justify-items:center;padding-left:40px;padding-right:40px}
+  #bang{grid-area:bang;font-size:clamp(5rem,9vw,8rem)} #ttl{grid-area:ttl;font-size:1.5rem;padding:10px 22px} #stat{grid-area:stat;font-size:1.6rem} #emo{grid-area:emo;font-size:1.6rem;max-width:520px}
+  #pen{grid-area:pen;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:26px 28px;border-radius:28px;margin-top:0} #pen .k{font-size:1.3rem} #pen .w{font-size:clamp(2rem,3.2vw,3rem);margin:12px 0 8px} #pen button{font-size:1.1rem;padding:10px 20px;align-self:center}
+  #hint{grid-area:hint;font-size:1.05rem} #boom .btns{grid-area:btns;margin-top:0;padding-top:0} #boom .btns .big{font-size:1.4rem;padding:18px} #boom .sm{font-size:1.1rem;padding:14px} #copyBox{grid-area:cb}
 }
 @media (prefers-reduced-motion:reduce){ .shake,.bang.pop,.topic.flip,.pen.flip{animation:none} }
 </style>
@@ -184,7 +188,9 @@ const URLB='https://perteacher.github.io/lab-b/bomb/';
 /* ---------- 제시어 ---------- */
 const CAT=['빨간 것','노란 것','하얀 것','동그란 것','뾰족한 것','말랑말랑한 것','딱딱한 것','편의점에서 파는 것','문구점에서 파는 것','교실에 있는 물건','과학실에 있는 것','가방 속에 있는 것','냉장고 안에 있는 것','화장실에 있는 것','주방에 있는 도구','겨울 하면 생각나는 것','크리스마스 하면 생각나는 것','새해 하면 생각나는 것','생일 하면 생각나는 것','바다에 사는 동물','다리가 4개인 동물','날개 달린 것','곤충','과일','채소','꽃 이름','라면에 넣는 것','김밥 속 재료','달콤한 것','매운 음식','두 글자 음식','세 글자 동물','탈것','바퀴 달린 것','악기','운동 종목','나라 이름','우리나라 도시 이름','직업','색깔 이름','몸의 부위','학교 과목','날씨 표현','동물 울음소리 흉내','의성어·의태어','전기가 필요한 것','물에 뜨는 것','냄새가 강한 것','무거운 것','우주에 있는 것','놀이공원에 있는 것','캠핑 갈 때 챙기는 것','받으면 기분 좋은 선물','방학에 하고 싶은 일','아침에 하는 일','\'사\'로 시작하는 말','\'기\'로 끝나는 말','\'수\'로 시작하는 말','원소 이름','어릴 때 하던 놀이'];
 const CHO=[['ㄱㅂ','가방, 김밥, 기분'],['ㅅㄱ','사과, 시계, 생각'],['ㄱㅈ','가지, 감자, 과자'],['ㅂㄹ','바람, 보리, 부리'],['ㅅㅈ','사진, 숙제, 상자'],['ㅈㄱ','지구, 장갑, 지각'],['ㅎㄱ','학교, 한국, 향기'],['ㄴㅁ','나무, 나물, 너무'],['ㅁㅈ','모자, 먼지, 문자'],['ㄷㄹ','다리, 도로, 드럼'],['ㅂㅅ','버스, 박수, 반성'],['ㅇㅅ','우산, 의사, 음식'],['ㅊㄱ','축구, 친구, 창고'],['ㄱㄹ','고래, 그림, 거리'],['ㅁㄹ','머리, 마루, 무릎'],['ㅍㄷ','포도, 파도, 판다'],['ㄱㅇ','겨울, 가을, 거울'],['ㅇㄹ','여름, 오리, 요리'],['ㄷㅈ','도장, 돼지, 단지'],['ㅎㄹ','하루, 허리, 회로'],['ㅂㄷ','바다, 바닥, 반달'],['ㅅㅎ','시험, 신호, 사회'],['ㅊㅅ','청소, 채소, 출석'],['ㄴㄹ','노래, 나라, 노랑'],['ㄱㅊ','김치, 기차, 고추'],['ㄱㄱ','고기, 가게, 거기'],['ㅈㅁ','재미, 주말, 지문'],['ㅅㅁ','사막, 소문, 수면']];
-const TOPICS=CAT.map(w=>({k:'c',w})).concat(CHO.map(c=>({k:'h',w:c[0],ex:c[1]})));
+// 12/23 추가 주제: 도전장 링크 번호(k)가 안 바뀌게 맨 뒤에 붙임
+const CAT2=['급식에 나오면 신나는 메뉴','쉬는 시간에 하는 일','선생님이 자주 하는 말','엄마한테 자주 듣는 말','잠 안 올 때 하는 일','지각할 때 대는 핑계','폰에 꼭 있는 앱','이불 밖은 위험한 이유','시험 끝나면 하고 싶은 것','눈 오면 하고 싶은 것','치킨 하면 생각나는 것','빵집에 있는 빵','소풍 도시락 메뉴','방에 굴러다니는 물건','편의점 꿀조합 재료','길거리 겨울 간식','\'짝\'으로 끝나는 말','\'라\'로 끝나는 말','소리가 시끄러운 것','버리기 아까운 것'];
+const TOPICS=CAT.map(w=>({k:'c',w})).concat(CHO.map(c=>({k:'h',w:c[0],ex:c[1]}))).concat(CAT2.map(w=>({k:'c',w})));
 const NC=CAT.length;
 const PEN=['"나는 폭탄이다" 로봇 목소리로 외치기 🤖','왼쪽 사람 칭찬 한 가지 👏','10초 동안 진지한 표정 유지 😐','제일 좋아하는 간식 발표 🍪','다음 판 첫 타자 🥇','동물 소리 하나 성대모사 🐮','슬로모션으로 "안~ 돼~~~" 🎬','오늘 있었던 좋은 일 하나 말하기 🌈','모두에게 손하트 🫶','올해 제일 잘한 일 자랑하기 🏆','"펑!" 소리를 제일 멋지게 흉내 💥','다 같이 박수 세 번 받기 (이건 상이다 ㅋㅋ) 👏','새해 소원 하나 공개 🎍','아무 노래 한 소절 흥얼흥얼 🎵','제자리에서 한 바퀴 빙글 🌀','다음 차례까지 말 금지 🤐','기상캐스터처럼 내일 날씨 예보 ☀️','홈쇼핑처럼 이 폰 팔아보기 📱','광고 성우 목소리로 제시어 다시 읽기 🎙️','좋아하는 이모티콘 표정 따라 하기 😜','5초 동안 아무 포즈로 얼음 🧊','"다음엔 안 터진다!" 각오 한마디 💪'];
 
@@ -274,7 +280,7 @@ let topic=null, T0=0, fuseT=0, elapsed=0, lastNow=0, passes=[], lastPass=0, paus
 function pickTopic(){
   if(firstGame&&fr){ firstGame=false; return fr.k; }
   firstGame=false;
-  let pool=[]; for(let i=0;i<TOPICS.length;i++){ const isC=i<NC; if(kind==='cat'&&!isC) continue; if(kind==='cho'&&isC) continue; if(recent.includes(i)) continue; pool.push(i); }
+  let pool=[]; for(let i=0;i<TOPICS.length;i++){ const isC=TOPICS[i].k==='c'; if(kind==='cat'&&!isC) continue; if(kind==='cho'&&isC) continue; if(recent.includes(i)) continue; pool.push(i); }
   if(!pool.length){ recent=[]; return pickTopic(); }
   const k=pool[Math.random()*pool.length|0]; recent.push(k); if(recent.length>20) recent.shift(); return k;
 }

@@ -61,6 +61,7 @@ body.fr .sub{font-size:.88rem;margin-top:4px}
 #msg{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:900;color:#ffd2b0;font-size:1rem;min-height:1.3em}
 #passBtn{width:100%;flex:none;height:min(30vh,190px);border-radius:24px;background:linear-gradient(#3dd68c,#1fae6a);color:#062615;font-size:clamp(1.35rem,6.6vw,1.8rem);font-weight:900;box-shadow:0 7px 0 #0f6f41;line-height:1.25;touch-action:none}
 #passBtn.dn{transform:translateY(4px);box-shadow:0 3px 0 #0f6f41}
+#passBtn .tv{display:none}
 #passBtn small{display:block;font-size:.55em;opacity:.8;margin-top:4px;font-weight:800}
 #quitBtn{position:absolute;left:0;top:0;background:none;color:#b89a90;font-size:.85rem;font-weight:700;padding:8px 4px}
 #pauseOv{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;font-weight:900;font-size:1.3rem;text-align:center;gap:10px}
@@ -104,6 +105,15 @@ body{transition:background-color .2s}
   #play .topic{grid-column:1;grid-row:1} #stage{grid-column:1;grid-row:2} #passBtn{grid-column:2;grid-row:1/3;height:auto}
   #start canvas.bomb,#start h1 small{display:none} #start h1{font-size:1.4rem} #start .sub{font-size:.82rem;margin-top:2px} #start .opts{max-width:520px;gap:4px} #start .big{padding:10px} #start .seg button{padding:5px 2px} #start .fine{margin-top:2px}
 }
+/* 교실 TV·PC 큰 화면: 제시어·폭탄·버튼을 크게 */
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+  #play{max-width:1200px;display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr;gap:18px 22px;align-items:stretch;padding-left:28px;padding-right:28px}
+  #play .topic{grid-column:1/3;grid-row:1;padding:18px 20px 20px} #play .topic .k{font-size:1.1rem} #play .topic .w{font-size:clamp(2.6rem,6vw,4.6rem)} #play .topic .r{font-size:1.05rem}
+  #stage{grid-column:1;grid-row:2} #bcv{width:min(46vw,62vh,560px)} #cnt{font-size:1.5rem;padding:8px 18px} #msg{font-size:1.5rem} #quitBtn{font-size:1rem}
+  #passBtn .ph{display:none} #passBtn .tv{display:inline}
+  #passBtn{grid-column:2;grid-row:2;height:auto;font-size:clamp(2rem,3.4vw,3rem);border-radius:32px} #passBtn small{font-size:.45em}
+  #pauseOv{font-size:2.2rem} #pauseOv small{font-size:1.2rem}
+}
 @media (prefers-reduced-motion:reduce){ .shake,.bang.pop,.topic.flip,.pen.flip{animation:none} }
 </style>
 </head>
@@ -134,9 +144,9 @@ body{transition:background-color .2s}
     <div id="cnt">👉 0</div>
     <div id="msg"></div>
   </div>
-  <button id="passBtn">말했다! 넘기기 👉<small>누르고 옆 사람에게 폰 전달</small></button>
+  <button id="passBtn">말했다! 넘기기 👉<small><span class="ph">누르고 옆 사람에게 폰 전달</span><span class="tv">클릭 또는 스페이스바 · 다음 사람 차례!</span></small></button>
 </section>
-<div id="pauseOv" hidden>⏸ 폭탄 잠깐 멈춤<small>화면을 벗어나서 멈췄어. 탭하면 계속!</small></div>
+<div id="pauseOv" hidden>⏸ 폭탄 잠깐 멈춤<small>화면을 벗어나서 멈췄어.<br>폭탄 든 사람이 탭하면 계속!</small></div>
 
 <!-- 펑 -->
 <section class="scr" id="boom" hidden>
@@ -198,7 +208,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 /* ---------- 소리 ---------- */
 let AC=null, master=null, muted=false;
 try{ muted=localStorage.getItem('bmb_mute')==='1'; }catch(_){}
-function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); const comp=AC.createDynamicsCompressor(); master=AC.createGain(); master.gain.value=.9; master.connect(comp); comp.connect(AC.destination); }catch(_){ AC=null; } } if(AC&&AC.state==='suspended') AC.resume(); return AC; }
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); const comp=AC.createDynamicsCompressor(); master=AC.createGain(); master.gain.value=.9; master.connect(comp); comp.connect(AC.destination); }catch(_){ AC=null; } } if(AC&&AC.state!=='running'&&AC.state!=='closed'){ try{ AC.resume(); }catch(_){} } return AC; }
 function beep(f,d,type,v,slide){ if(muted) return; const a=ac(); if(!a) return; const t=a.currentTime, o=a.createOscillator(), g=a.createGain(); o.type=type||'square'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+d); g.gain.setValueAtTime(v||.15,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+.02); }
 let nbuf=null;
 function noise(d,fType,f0,f1,v){ if(muted) return; const a=ac(); if(!a) return; if(!nbuf){ nbuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate); const ch=nbuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
@@ -334,10 +344,15 @@ function doPass(){
 const pb=$('#passBtn');
 pb.addEventListener('pointerdown',e=>{ e.preventDefault(); pb.classList.add('dn'); doPass(); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>pb.addEventListener(ev,()=>pb.classList.remove('dn')));
-addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='Enter')&&!e.repeat){ if(state==='play'){ e.preventDefault(); doPass(); } else if(state==='boom'&&performance.now()-boomAt>1500){ e.preventDefault(); $('#againBtn').click(); } } });
+addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='Enter')&&!e.repeat){ if(state==='play'&&paused){ e.preventDefault(); resumeGame(); } else if(state==='play'){ e.preventDefault(); doPass(); } else if(state==='boom'&&performance.now()-boomAt>1500){ e.preventDefault(); $('#againBtn').click(); } } });
 $('#quitBtn').addEventListener('click',()=>{ state='start'; cancelAnimationFrame(raf); goHome(); });
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='play'&&!paused){ paused=true; $('#pauseOv').hidden=false; } });
-$('#pauseOv').addEventListener('click',()=>{ paused=false; $('#pauseOv').hidden=true; lastNow=performance.now(); lastPass=Math.max(lastPass,lastNow-1000); nextTick=lastNow+300; });
+function pauseGame(){ if(state==='play'&&!paused&&!ended){ paused=true; $('#pauseOv').hidden=false; document.body.style.backgroundColor=''; } }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
+addEventListener('pagehide',pauseGame);
+// 폰에서 전화·알림창 등으로 포커스만 빼앗길 때도 멈춤 (PC는 다른 창 클릭에 멈추지 않게 터치 기기만)
+if(matchMedia('(pointer:coarse)').matches) addEventListener('blur',pauseGame);
+function resumeGame(){ if(!paused) return; paused=false; $('#pauseOv').hidden=true; ac(); lastNow=performance.now(); lastPass=Math.max(lastPass,lastNow-1000); nextTick=lastNow+300; beatAt=Math.max(beatAt,lastNow+300); $('#msg').textContent='▶ 다시 간다! 폭탄 든 사람부터'; }
+$('#pauseOv').addEventListener('click',resumeGame);
 
 /* ---------- 펑 ---------- */
 let boomAt=0, result=null, penIdx=0;

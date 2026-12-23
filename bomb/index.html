@@ -377,7 +377,7 @@ function explode(){
   const n=passes.length, slow=passes.length?Math.max(...passes):0, slowI=passes.indexOf(slow)+1;
   const holdLast=(performance.now()-lastPass)/1000;
   const tl=titleOf(n,elapsed);
-  result={n,time:elapsed,topicK,topic,slow,slowI,holdLast,emo:emoLine(),pen:usePen?randPen():null,tl};
+  result={n,time:elapsed,topicK,topic,slow,slowI,holdLast,emo:emoLine(),pen:usePen?randPen():null,tl,vs:(fr&&topicK===fr.k)?fr.c:null,rec:0};
   document.body.style.backgroundColor='';
   $('#ttl').textContent=tl.t+(n?` · 평균 ${tl.avg.toFixed(1)}초에 하나`:'');
   // 화면
@@ -392,7 +392,7 @@ function explode(){
   if(holdLast<1) h.push('😱 받자마자 터짐… 억울 인정');
   else if(n===0) h.push('😳 첫 사람 손에서 바로 펑!');
   if(topic.k==='h') h.push(`💡 이런 것도 있어: ${topic.ex}`);
-  const pb0=bestN(); if(n>pb0){ try{ localStorage.setItem('bmb_best',JSON.stringify({n})); }catch(_){} if(pb0>0){ h.unshift(`🏆 내 최고 기록 갱신! (${pb0}번 → ${n}번)`); setTimeout(()=>beep(1046,.18,'triangle',.18,1568),700); } }
+  const pb0=bestN(); if(n>pb0){ if(pb0>0) result.rec=pb0; try{ localStorage.setItem('bmb_best',JSON.stringify({n})); }catch(_){} if(pb0>0){ h.unshift(`🏆 내 최고 기록 갱신! (${pb0}번 → ${n}번)`); setTimeout(()=>beep(1046,.18,'triangle',.18,1568),700); } }
   $('#hint').innerHTML=h.map(esc).join('<br>');
   // 파편
   fxSize(); parts=[]; const cx=innerWidth/2, cy=innerHeight*.35;
@@ -425,7 +425,7 @@ $('#goBtn').addEventListener('click',startGame);
 /* ---------- 공유 ---------- */
 let tt=0; function toast(s){ const e=$('#toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('on'),2200); }
 function tName(t){ return (t.k==='h'?'초성 ':'')+'「'+t.w+'」'; }
-function shareText(){ const r=result; return `💣 폭탄 돌리기 ${tName(r.topic)}\n${r.n}번 넘기고 ${r.time.toFixed(1)}초 만에 펑! ${r.tl.t}\n${r.emo}\n${r.pen?'벌칙: '+r.pen+'\n':''}${fr&&r.topicK===fr.k?`💌 너 ${fr.c} vs 나 ${r.n} → ${r.n>fr.c?'내가 이김 😎':r.n<fr.c?'졌다… 다시!':'동점!'}\n`:''}같은 제시어로 해봐 👉 ${URLB}?c=${r.n}&k=${r.topicK}`; }
+function shareText(){ const r=result; return `💣 폭탄 돌리기 ${tName(r.topic)}\n${r.n}번 넘기고 ${r.time.toFixed(1)}초 만에 펑! ${r.tl.t}\n${r.emo}\n${r.pen?'벌칙: '+r.pen+'\n':''}${fr&&r.topicK===fr.k?`💌 너 ${fr.c} vs 나 ${r.n} → ${r.n>fr.c?'내가 이김 😎':r.n<fr.c?'졌다… 다시!':'동점!'}\n`:''}${r.rec?`🏆 내 최고 기록 갱신 (${r.rec}→${r.n}번)\n`:''}너네는 몇 번 버틸 수 있어? 같은 제시어로 👉 ${URLB}?c=${r.n}&k=${r.topicK}`; }
 const UA=navigator.userAgent||'';
 const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(UA)||(navigator.maxTouchPoints>1&&/Macintosh/.test(UA));
@@ -452,7 +452,11 @@ function drawCard(){
   x.fillStyle='#fff'; x.font=`900 92px ${F}`; x.fillText(`${result.n}번 넘기고 펑!`,W/2,900);
   x.fillStyle='#ffd2b0'; x.font=`800 42px ${F}`; x.fillText(`⏱ ${result.time.toFixed(1)}초 버팀${result.n>=2?`  ·  🐢 최장 고민 ${result.slow.toFixed(1)}초`:''}`,W/2,970);
   x.font=`48px ${F}`; const em=result.emo; let ef=48; while(x.measureText(em).width>W-120&&ef>24){ ef-=2; x.font=`${ef}px ${F}`; } x.fillText(em,W/2,1050);
-  if(result.pen){ x.fillStyle='rgba(0,0,0,.35)'; rr(x,90,1095,W-180,120,26); x.fill(); x.fillStyle='#ffb37a'; x.font=`900 30px ${F}`; x.fillText('😈 벌칙',W/2,1140); x.fillStyle='#fff'; x.font=`800 38px ${F}`; const ls=wrap(x,result.pen,W-240); x.fillText(ls[0]+(ls.length>1?'…':''),W/2,1190); }
+  if(result.pen){ x.font=`800 38px ${F}`; let ls=wrap(x,result.pen,W-240); if(ls.length>2) ls=[ls[0],ls[1].slice(0,-1)+'…']; const bh=ls.length>1?168:120; x.fillStyle='rgba(0,0,0,.35)'; rr(x,90,1095,W-180,bh,26); x.fill(); x.fillStyle='#ffb37a'; x.font=`900 30px ${F}`; x.fillText('😈 벌칙',W/2,1140); x.fillStyle='#fff'; x.font=`800 38px ${F}`; ls.forEach((l,i)=>x.fillText(l,W/2,1190+i*48)); }
+  // 도장: 친구 대결 / 신기록
+  const stamp=(cx,cy,rot,col,l1,l2)=>{ x.save(); x.translate(cx,cy); x.rotate(rot); x.fillStyle=col; x.beginPath(); for(let i=0;i<24;i++){ const a=i*Math.PI/12, r=i%2?118:134; x.lineTo(Math.cos(a)*r,Math.sin(a)*r); } x.closePath(); x.fill(); x.strokeStyle='#fff'; x.lineWidth=6; x.beginPath(); x.arc(0,0,104,0,7); x.stroke(); x.fillStyle='#fff'; x.textAlign='center'; let f=34; x.font=`900 ${f}px ${F}`; while(x.measureText(l1).width>180&&f>20){ f-=2; x.font=`900 ${f}px ${F}`; } x.fillText(l1,0,-8); f=40; x.font=`900 ${f}px ${F}`; while(x.measureText(l2).width>180&&f>20){ f-=2; x.font=`900 ${f}px ${F}`; } x.fillText(l2,0,40); x.restore(); };
+  if(result.vs!=null){ const d=result.n-result.vs; stamp(W-150,410,.2,d>0?'#1f9d55':d<0?'#4a5568':'#b7791f',`친구 ${result.vs} vs 나 ${result.n}`,d>0?'이겼다!':d<0?'졌다…':'동점!'); }
+  if(result.rec){ stamp(150,410,-.2,'#d69e00','🏆 신기록',`${result.rec}→${result.n}번`); }
   x.fillStyle='#c9a9a0'; x.font=`700 32px ${F}`; x.fillText('우리 모임도 해보기 👉 perteacher.github.io/lab-b/bomb',W/2,H-50);
   return c;
 }

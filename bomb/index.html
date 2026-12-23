@@ -60,6 +60,8 @@ body.fr .sub{font-size:.88rem;margin-top:4px}
 #cnt{position:absolute;right:4px;top:6px;background:#ffffff14;border-radius:99px;padding:5px 12px;font-weight:900;font-size:1rem}
 #msg{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:900;color:#ffd2b0;font-size:1rem;min-height:1.3em}
 #passBtn{width:100%;flex:none;height:min(30vh,190px);border-radius:24px;background:linear-gradient(#3dd68c,#1fae6a);color:#062615;font-size:clamp(1.35rem,6.6vw,1.8rem);font-weight:900;box-shadow:0 7px 0 #0f6f41;line-height:1.25;touch-action:none}
+@keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.045);filter:brightness(1.15)}}
+#passBtn.nudge{animation:nudge .6s ease-in-out infinite}
 #passBtn.dn{transform:translateY(4px);box-shadow:0 3px 0 #0f6f41}
 #passBtn .tv{display:none}
 #passBtn small{display:block;font-size:.55em;opacity:.8;margin-top:4px;font-weight:800}
@@ -118,7 +120,7 @@ body{transition:background-color .2s}
   #pen{grid-area:pen;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:26px 28px;border-radius:28px;margin-top:0} #pen .k{font-size:1.3rem} #pen .w{font-size:clamp(2rem,3.2vw,3rem);margin:12px 0 8px} #pen button{font-size:1.1rem;padding:10px 20px;align-self:center}
   #hint{grid-area:hint;font-size:1.05rem} #boom .btns{grid-area:btns;margin-top:0;padding-top:0} #boom .btns .big{font-size:1.4rem;padding:18px} #boom .sm{font-size:1.1rem;padding:14px} #copyBox{grid-area:cb}
 }
-@media (prefers-reduced-motion:reduce){ .shake,.bang.pop,.topic.flip,.pen.flip{animation:none} }
+@media (prefers-reduced-motion:reduce){ #passBtn.nudge{animation:none;outline:4px solid #ffe9a8} .shake,.bang.pop,.topic.flip,.pen.flip{animation:none} }
 </style>
 </head>
 <body>
@@ -286,7 +288,8 @@ function pickTopic(){
 }
 function fuseLen(){ const r=Math.random(); return len==='s'?7+r*11:len==='l'?28+r*32:14+r*22; }
 function show(id){ ['#start','#play','#boom'].forEach(s=>$(s).hidden=s!==id); }
-let topicK=0;
+let topicK=0, coach=false, coachShown=false;
+let played=0; try{ played=+localStorage.getItem('bmb_n')||0; }catch(_){}
 function startGame(){
   ac(); cancelAnimationFrame(raf);
   topicK=pickTopic(); topic=TOPICS[topicK];
@@ -298,6 +301,9 @@ function startGame(){
   $('#cnt').textContent='👉 0'; $('#msg').textContent='🔥 불 붙었다! 첫 사람부터!';
   $('#copyBox').style.display='none';
   sLight(); vib(30);
+  // 처음 하는 폰: 3초 동안 아무도 안 넘기면 초록 버튼을 콕 짚어 줌
+  coach=played<2; coachShown=false; pb.classList.remove('nudge');
+  played++; try{ localStorage.setItem('bmb_n',played); }catch(_){}
   // 가짜 고요: 60% 확률로 중후반에 째깍이 잠깐 멈춤 (멈췄나? 싶을 때 다시 빨라짐)
   hush=null; hushShown=false; beatAt=0; flyAt=-1e9; cv.style.transform="";
   if(Math.random()<.6){ const at=fuseT*(.45+Math.random()*.3); const d=Math.min(.9+Math.random()*.8, fuseT*.9-at); if(d>.5) hush={at,to:at+d}; }
@@ -316,6 +322,7 @@ function loop(now){
     if(inHush){ if(!hushShown){ hushShown=true; if(Math.random()<.5) $('#msg').textContent='🤫 …어? 멈췄나?'; } nextTick=now+60; }
     else if(now>=nextTick){ if(hush&&hushShown&&elapsed>=hush.to&&!hush.done){ hush.done=true; sTick(1); setTimeout(()=>sTick(1),90); vib([30,40,30]); $('#msg').textContent='😱 다시 간다!!'; nextTick=now+180; } else { sTick(p); nextTick=now+tickGap(p); if(p>.75) vib(15); } }
     if(p>.78&&now>=beatAt){ sBeat(); beatAt=now+Math.max(380,900-(p-.78)*2200); }
+    if(coach&&!coachShown&&!passes.length&&elapsed>3){ coachShown=true; $('#msg').textContent='👇 아무거나 외치고 초록 버튼 꾹!'; pb.classList.add('nudge'); }
     if(elapsed>=fuseT){ explode(); return; }
   }
   const p=Math.min(1,elapsed/fuseT);
@@ -342,6 +349,7 @@ function doPass(){
   if(state!=='play'||paused||ended) return;
   const now=performance.now(); if(now-lastPass<450) return;
   const d=(now-lastPass)/1000; lastPass=now; passes.push(d);
+  pb.classList.remove('nudge');
   $('#cnt').textContent='👉 '+passes.length;
   const m=d<1.5?MSG_FAST:d>=5?MSG_SLOW:MSG_MID; $('#msg').textContent=m[Math.random()*m.length|0];
   wobV+=(Math.random()<.5?-1:1)*.06; sPass(); vib(20);
@@ -364,7 +372,7 @@ $('#pauseOv').addEventListener('click',resumeGame);
 let boomAt=0, result=null, penIdx=0;
 const fx=$('#fx'), fg=fx.getContext('2d'); let parts=[];
 function explode(){
-  ended=true; state='boom'; boomAt=performance.now(); cancelAnimationFrame(raf);
+  ended=true; state='boom'; boomAt=performance.now(); cancelAnimationFrame(raf); pb.classList.remove('nudge');
   sBoom(); vib([300,80,200]);
   const n=passes.length, slow=passes.length?Math.max(...passes):0, slowI=passes.indexOf(slow)+1;
   const holdLast=(performance.now()-lastPass)/1000;

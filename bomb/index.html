@@ -194,7 +194,7 @@ const CHO=[['ㄱㅂ','가방, 김밥, 기분'],['ㅅㄱ','사과, 시계, 생각
 const CAT2=['급식에 나오면 신나는 메뉴','쉬는 시간에 하는 일','선생님이 자주 하는 말','엄마한테 자주 듣는 말','잠 안 올 때 하는 일','지각할 때 대는 핑계','폰에 꼭 있는 앱','이불 밖은 위험한 이유','시험 끝나면 하고 싶은 것','눈 오면 하고 싶은 것','치킨 하면 생각나는 것','빵집에 있는 빵','소풍 도시락 메뉴','방에 굴러다니는 물건','편의점 꿀조합 재료','길거리 겨울 간식','\'짝\'으로 끝나는 말','\'라\'로 끝나는 말','소리가 시끄러운 것','버리기 아까운 것'];
 const TOPICS=CAT.map(w=>({k:'c',w})).concat(CHO.map(c=>({k:'h',w:c[0],ex:c[1]}))).concat(CAT2.map(w=>({k:'c',w})));
 const NC=CAT.length;
-const PEN=['"나는 폭탄이다" 로봇 목소리로 외치기 🤖','왼쪽 사람 칭찬 한 가지 👏','10초 동안 진지한 표정 유지 😐','제일 좋아하는 간식 발표 🍪','다음 판 첫 타자 🥇','동물 소리 하나 성대모사 🐮','슬로모션으로 "안~ 돼~~~" 🎬','오늘 있었던 좋은 일 하나 말하기 🌈','모두에게 손하트 🫶','올해 제일 잘한 일 자랑하기 🏆','"펑!" 소리를 제일 멋지게 흉내 💥','다 같이 박수 세 번 받기 (이건 상이다 ㅋㅋ) 👏','새해 소원 하나 공개 🎍','아무 노래 한 소절 흥얼흥얼 🎵','제자리에서 한 바퀴 빙글 🌀','다음 차례까지 말 금지 🤐','기상캐스터처럼 내일 날씨 예보 ☀️','홈쇼핑처럼 이 폰 팔아보기 📱','광고 성우 목소리로 제시어 다시 읽기 🎙️','좋아하는 이모티콘 표정 따라 하기 😜','5초 동안 아무 포즈로 얼음 🧊','"다음엔 안 터진다!" 각오 한마디 💪'];
+const PEN=['"나는 폭탄이다" 로봇 목소리로 외치기 🤖','왼쪽 사람 칭찬 한 가지 👏','10초 동안 진지한 표정 유지 😐','제일 좋아하는 간식 발표 🍪','다음 판 첫 타자 🥇','동물 소리 하나 성대모사 🐮','슬로모션으로 "안~ 돼~~~" 🎬','오늘 있었던 좋은 일 하나 말하기 🌈','모두에게 손하트 🫶','올해 제일 잘한 일 자랑하기 🏆','"펑!" 소리를 제일 멋지게 흉내 💥','다 같이 박수 세 번 받기 (이건 상이다 ㅋㅋ) 👏','새해 소원 하나 공개 🎍','아무 노래 한 소절 흥얼흥얼 🎵','제자리에서 한 바퀴 빙글 🌀','다음 차례까지 말 금지 🤐','기상캐스터처럼 내일 날씨 예보 ☀️','홈쇼핑처럼 이 폰 팔아보기 📱','광고 성우 목소리로 제시어 다시 읽기 🎙️','좋아하는 이모티콘 표정 따라 하기 😜','5초 동안 아무 포즈로 얼음 🧊','"다음엔 안 터진다!" 각오 한마디 💪','오른쪽 사람이 정해주는 표정 3초 😆','뉴스 앵커처럼 "방금 폭탄이 터졌습니다" 📰','좋아하는 계절과 이유 한 줄 ❄️','눈 감고 박수 정확히 다섯 번 👐','요즘 빠진 것 하나 소개 ✨','제일 쉬운 제시어 하나 내기 (다음 판 참고용) 💡','10초 동안 로봇 춤 🤖','"으악"을 세 가지 버전으로 😱','다음 판 폭탄 사회자 (시작 버튼 누르기) 🎤','한 사람 골라서 하이파이브 ✋'];
 
 /* ---------- 설정 ---------- */
 let kind='cat', len='m', usePen=true;
@@ -369,7 +369,7 @@ function resumeGame(){ if(!paused) return; paused=false; $('#pauseOv').hidden=tr
 $('#pauseOv').addEventListener('click',resumeGame);
 
 /* ---------- 펑 ---------- */
-let boomAt=0, result=null, penIdx=0;
+let boomAt=0, result=null, penIdx=0; const sess=[];
 const fx=$('#fx'), fg=fx.getContext('2d'); let parts=[];
 function explode(){
   ended=true; state='boom'; boomAt=performance.now(); cancelAnimationFrame(raf); pb.classList.remove('nudge');
@@ -393,6 +393,11 @@ function explode(){
   else if(n===0) h.push('😳 첫 사람 손에서 바로 펑!');
   if(topic.k==='h') h.push(`💡 이런 것도 있어: ${topic.ex}`);
   const pb0=bestN(); if(n>pb0){ if(pb0>0) result.rec=pb0; try{ localStorage.setItem('bmb_best',JSON.stringify({n})); }catch(_){} if(pb0>0){ h.unshift(`🏆 내 최고 기록 갱신! (${pb0}번 → ${n}번)`); setTimeout(()=>beep(1046,.18,'triangle',.18,1568),700); } }
+  // 오늘 모임 기록판 (이 탭에서 연속으로 한 판들, 저장 안 함)
+  const prevMx=sess.length?Math.max(...sess):-1; sess.push(n);
+  if(sess.length>=2){ const mx=Math.max(...sess), allEq=sess.every(v=>v===mx), ci=(mx>0&&!allEq)?sess.indexOf(mx):-1, off=Math.max(0,sess.length-8);
+    const cells=sess.slice(off).map((v,j)=>(j+off===ci?'👑':'')+v);
+    h.push(`📋 오늘 ${sess.length}판째: ${(off?'… ':'')+cells.join(' · ')}`+(n>prevMx&&prevMx>=0&&n>0&&!result.rec?' ← 오늘 최고!':'')); }
   $('#hint').innerHTML=h.map(esc).join('<br>');
   // 파편
   fxSize(); parts=[]; const cx=innerWidth/2, cy=innerHeight*.35;
@@ -415,7 +420,9 @@ function titleOf(n,time){ if(!n) return {t:'🧊 얼어붙은 입',avg:0}; const
   const t=a<1.4?'⚡ 번개 입':a<2.2?'🔥 말 폭주 기관차':a<3.2?'👍 순발력 합격':a<4.6?'🤔 신중한 전략가':'🐢 고민 장인'; return {t,avg:a}; }
 function showBest(){ const b=bestN(), e=$('#bestL'); e.hidden=!b; if(b) e.textContent=`🏆 최고 ${b}번`; }
 function emoLine(){ const a=passes.map(d=>d<1.5?'⚡':d<3?'🟩':d<5?'🟨':'🐢'); const s=a.length>24?a.slice(0,11).join('')+'…'+a.slice(-11).join(''):a.join(''); return s+'💥'; }
-function randPen(){ let i; do{ i=Math.random()*PEN.length|0; }while(PEN.length>1&&i===penIdx); penIdx=i; return PEN[i]; }
+// 같은 모임에서 벌칙이 금방 겹치지 않게 최근 10개 피함
+const penRecent=[];
+function randPen(){ let i; do{ i=Math.random()*PEN.length|0; }while(penRecent.includes(i)&&penRecent.length<PEN.length); penRecent.push(i); if(penRecent.length>10) penRecent.shift(); penIdx=i; return PEN[i]; }
 $('#penRe').addEventListener('click',()=>{ result.pen=randPen(); $('#penW').textContent=result.pen; const pe=$('#pen'); pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); beep(880,.06,'triangle',.12,1320); });
 $('#againBtn').addEventListener('click',()=>{ if(performance.now()-boomAt<600) return; startGame(); });
 $('#homeBtn').addEventListener('click',goHome);

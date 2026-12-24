@@ -121,6 +121,7 @@ body{transition:background-color .2s}
   #hint{grid-area:hint;font-size:1.05rem} #boom .btns{grid-area:btns;margin-top:0;padding-top:0} #boom .btns .big{font-size:1.4rem;padding:18px} #boom .sm{font-size:1.1rem;padding:14px} #copyBox{grid-area:cb}
 }
 @media (prefers-reduced-motion:reduce){ #passBtn.nudge{animation:none;outline:4px solid #ffe9a8} .shake,.bang.pop,.topic.flip,.pen.flip{animation:none} }
+#passBtn.wait{opacity:.45;filter:saturate(.4)}
 </style>
 </head>
 <body>
@@ -226,7 +227,8 @@ function noise(d,fType,f0,f1,v){ if(muted) return; const a=ac(); if(!a) return; 
 function sTick(p){ beep(700+p*700,.04,'square',.08+p*.06); }
 function sPass(){ noise(.22,'bandpass',600,2600,.35); beep(660,.09,'triangle',.12,990); }
 function sBoom(){ noise(1.6,'lowpass',3000,60,1.0); beep(90,.9,'sine',.9,30); setTimeout(()=>noise(.8,'highpass',4000,800,.25),60); }
-function sBeat(){ beep(62,.16,'sine',.55,40); setTimeout(()=>beep(55,.14,'sine',.4,36),150); }
+// 심장 소리: 폰 스피커는 60Hz대가 거의 안 나와서 배음(120Hz대)과 '퉁' 잡음을 겹침
+function sBeat(){ const one=(f,v)=>{ beep(f,.16,'sine',.55*v,f*.65); beep(f*2,.13,'triangle',.3*v,f*1.3); noise(.09,'lowpass',520,140,.5*v); }; one(62,1); setTimeout(()=>one(55,.75),150); }
 function sLight(){ noise(.5,'highpass',2000,6000,.18); }
 function vib(p){ try{ navigator.vibrate&&navigator.vibrate(p); }catch(_){} }
 function drawMute(){ $('#muteBtn').textContent=muted?'🔇':'🔊'; }
@@ -302,9 +304,10 @@ function startGame(){
   $('#tr').textContent=topic.k==='h'?'이 초성으로 된 단어 말하고 넘기기!':'이거 하나 말하고 넘기기!';
   const tp=$('#topic'); tp.classList.remove('flip'); void tp.offsetWidth; tp.classList.add('flip');
   show('#play'); state='play'; ended=false; paused=false; passes=[]; elapsed=0; fuseT=fuseLen();
-  $('#cnt').textContent='👉 0'; $('#msg').textContent='🔥 불 붙었다! 첫 사람부터!';
+  $('#cnt').textContent='👉 0'; $('#msg').textContent=sess.length?'👀 제시어 읽어! 방금 터진 사람부터 시작':'👀 제시어 읽어! 곧 불 붙는다…';
   $('#copyBox').style.display='none';
-  sLight(); vib(30);
+  // 제시어 읽을 1.2초: 그동안 심지·째깍 멈춤, 넘기기 안 먹힘
+  lit=false; pb.classList.add('wait'); readyEnd=performance.now()+1200; beep(523,.08,'triangle',.1); vib(15);
   // 처음 하는 폰: 3초 동안 아무도 안 넘기면 초록 버튼을 콕 짚어 줌
   coach=played<2; coachShown=false; rescue=false; pb.classList.remove('nudge');
   played++; try{ localStorage.setItem('bmb_n',played); }catch(_){}
@@ -317,10 +320,12 @@ function startGame(){
 }
 // 남은 비율에 따른 째깍 간격 (끝에 갈수록 빨라짐, 약간의 흔들림으로 예측 어렵게)
 function tickGap(p){ return (640-520*Math.pow(p,1.5))*(0.8+Math.random()*0.4); }
+let lit=true, readyEnd=0;
 function loop(now){
   if(state!=='play') return;
   const dt=Math.max(0,Math.min(100,now-lastNow)); lastNow=Math.max(lastNow,now);
-  if(!paused){ elapsed+=dt/1000;
+  if(!paused&&!lit&&now>=readyEnd){ lit=true; pb.classList.remove('wait'); sLight(); vib(30); $('#msg').textContent='🔥 불 붙었다! 첫 사람부터!'; lastPass=now; nextTick=now+500; }
+  if(!paused&&lit){ elapsed+=dt/1000;
     const p=Math.min(1,elapsed/fuseT);
     const inHush=hush&&elapsed>=hush.at&&elapsed<hush.to;
     if(inHush){ if(!hushShown){ hushShown=true; if(Math.random()<.5) $('#msg').textContent='🤫 …어? 멈췄나?'; } nextTick=now+60; }
@@ -338,7 +343,7 @@ function loop(now){
   const fuse=1-p*.8+Math.sin(elapsed*2.3)*.03;
   wobV+=(-wob*0.12)-wobV*0.08; wob+=wobV;
   const jit=RM?0:(p>.6?Math.sin(now/22)*.03*(p-.6)*2.5:0);
-  drawBomb(g,600,heat,fuse,wob+jit,now/1000,true);
+  drawBomb(g,600,heat,fuse,wob+jit,now/1000,lit);
   cv.style.transform=flyXf(now);
   const vg=p>.7?Math.min(1,(p-.7)/.3)*(.55+.45*Math.sin(now/140)):0;
   document.body.style.backgroundColor=vg>.02?`rgb(${mix([26,15,15],[96,14,10],vg)})`:'';
@@ -354,7 +359,8 @@ function streaks(){ if(RM) return; const st=$('#stage'); for(let i=0;i<3;i++){ c
 const MSG_FAST=['⚡ 번개 넘기기!','💨 빠르다!','⚡ 거의 패스 장인'], MSG_SLOW=['🐢 휴~ 겨우!','😮‍💨 아슬아슬했다','🐢 고민 오래 했지?'], MSG_MID=['👍 좋아, 다음!','🔁 넘어간다~','✋ 받아!','👉 다음 사람!'];
 function doPass(){
   if(state!=='play'||paused||ended) return;
-  const now=performance.now(); if(now-lastPass<450) return;
+  if(!lit){ $('#msg').textContent='✋ 잠깐! 불 붙고 나서 넘기기'; return; }
+  const now=performance.now(); if(passes.length&&now-lastPass<450) return;
   const d=(now-lastPass)/1000; lastPass=now; passes.push(d);
   pb.classList.remove('nudge');
   $('#cnt').textContent='👉 '+passes.length;
@@ -372,7 +378,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame
 addEventListener('pagehide',pauseGame);
 // 폰에서 전화·알림창 등으로 포커스만 빼앗길 때도 멈춤 (PC는 다른 창 클릭에 멈추지 않게 터치 기기만)
 if(matchMedia('(pointer:coarse)').matches) addEventListener('blur',pauseGame);
-function resumeGame(){ if(!paused) return; paused=false; $('#pauseOv').hidden=true; ac(); lastNow=performance.now(); lastPass=Math.max(lastPass,lastNow-1000); nextTick=lastNow+300; beatAt=Math.max(beatAt,lastNow+300); $('#msg').textContent='▶ 다시 간다! 폭탄 든 사람부터'; }
+function resumeGame(){ if(!paused) return; paused=false; $('#pauseOv').hidden=true; ac(); lastNow=performance.now(); lastPass=Math.max(lastPass,lastNow-1000); if(!lit) readyEnd=lastNow+900; nextTick=lastNow+300; beatAt=Math.max(beatAt,lastNow+300); $('#msg').textContent='▶ 다시 간다! 폭탄 든 사람부터'; }
 $('#pauseOv').addEventListener('click',resumeGame);
 
 /* ---------- 펑 ---------- */

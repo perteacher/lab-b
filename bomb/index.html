@@ -286,9 +286,11 @@ function pickTopic(){
   if(!pool.length){ recent=[]; return pickTopic(); }
   const k=pool[Math.random()*pool.length|0]; recent.push(k); if(recent.length>20) recent.shift(); return k;
 }
-function fuseLen(){ const r=Math.random(); return len==='s'?7+r*11:len==='l'?28+r*32:14+r*22; }
+// 초성은 떠올리는 데 더 걸려서 심지 1.3배 (모의 실험: 보통 기준 평균 6.7번→8.8번, 주제 9.3번과 비슷하게)
+const CHO_X=1.3;
+function fuseLen(){ const r=Math.random(); const b=len==='s'?7+r*11:len==='l'?28+r*32:14+r*22; return topic&&topic.k==='h'?b*CHO_X:b; }
 function show(id){ ['#start','#play','#boom'].forEach(s=>$(s).hidden=s!==id); }
-let topicK=0, coach=false, coachShown=false;
+let topicK=0, coach=false, coachShown=false, rescue=false;
 let played=0; try{ played=+localStorage.getItem('bmb_n')||0; }catch(_){}
 function startGame(){
   ac(); cancelAnimationFrame(raf);
@@ -302,7 +304,7 @@ function startGame(){
   $('#copyBox').style.display='none';
   sLight(); vib(30);
   // 처음 하는 폰: 3초 동안 아무도 안 넘기면 초록 버튼을 콕 짚어 줌
-  coach=played<2; coachShown=false; pb.classList.remove('nudge');
+  coach=played<2; coachShown=false; rescue=false; pb.classList.remove('nudge');
   played++; try{ localStorage.setItem('bmb_n',played); }catch(_){}
   // 가짜 고요: 60% 확률로 중후반에 째깍이 잠깐 멈춤 (멈췄나? 싶을 때 다시 빨라짐)
   hush=null; hushShown=false; beatAt=0; flyAt=-1e9; cv.style.transform="";
@@ -322,6 +324,8 @@ function loop(now){
     if(inHush){ if(!hushShown){ hushShown=true; if(Math.random()<.5) $('#msg').textContent='🤫 …어? 멈췄나?'; } nextTick=now+60; }
     else if(now>=nextTick){ if(hush&&hushShown&&elapsed>=hush.to&&!hush.done){ hush.done=true; sTick(1); setTimeout(()=>sTick(1),90); vib([30,40,30]); $('#msg').textContent='😱 다시 간다!!'; nextTick=now+180; } else { sTick(p); nextTick=now+tickGap(p); if(p>.75) vib(15); } }
     if(p>.78&&now>=beatAt){ sBeat(); beatAt=now+Math.max(380,900-(p-.78)*2200); }
+    // 초성 구조대: 한 판에 한 번, 한 사람이 5초 넘게 막히면 예시 단어 하나 슬쩍
+    if(topic.k==='h'&&!rescue&&!coachShown&&(now-lastPass)/1000>5){ rescue=true; const ex=topic.ex.split(', '); $('#msg').textContent=`🆘 초성 구조대: 「${ex[Math.random()*ex.length|0]}」 써도 돼!`; }
     if(coach&&!coachShown&&!passes.length&&elapsed>3){ coachShown=true; $('#msg').textContent='👇 아무거나 외치고 초록 버튼 꾹!'; pb.classList.add('nudge'); }
     if(elapsed>=fuseT){ explode(); return; }
   }
@@ -376,7 +380,7 @@ function explode(){
   sBoom(); vib([300,80,200]);
   const n=passes.length, slow=passes.length?Math.max(...passes):0, slowI=passes.indexOf(slow)+1;
   const holdLast=(performance.now()-lastPass)/1000;
-  const tl=titleOf(n,elapsed);
+  const tl=titleOf(n,elapsed,topic.k==='h');
   result={n,time:elapsed,topicK,topic,slow,slowI,holdLast,emo:emoLine(),pen:usePen?randPen():null,tl,vs:(fr&&topicK===fr.k)?fr.c:null,rec:0};
   document.body.style.backgroundColor='';
   $('#ttl').textContent=tl.t+(n?` · 평균 ${tl.avg.toFixed(1)}초에 하나`:'');
@@ -416,8 +420,8 @@ function fxLoop(ts){
 }
 function bestN(){ try{ return JSON.parse(localStorage.getItem('bmb_best')||'{}').n|0; }catch(_){ return 0; } }
 // 칭호: 평균 몇 초에 하나 넘겼나 (심지 길이 운과 상관없이 비교되게)
-function titleOf(n,time){ if(!n) return {t:'🧊 얼어붙은 입',avg:0}; const a=time/n;
-  const t=a<1.4?'⚡ 번개 입':a<2.2?'🔥 말 폭주 기관차':a<3.2?'👍 순발력 합격':a<4.6?'🤔 신중한 전략가':'🐢 고민 장인'; return {t,avg:a}; }
+function titleOf(n,time,cho){ if(!n) return {t:'🧊 얼어붙은 입',avg:0}; const a=time/n, q=cho?a/CHO_X:a;
+  const t=q<1.4?'⚡ 번개 입':q<2.2?'🔥 말 폭주 기관차':q<3.2?'👍 순발력 합격':q<4.6?'🤔 신중한 전략가':'🐢 고민 장인'; return {t,avg:a}; }
 function showBest(){ const b=bestN(), e=$('#bestL'); e.hidden=!b; if(b) e.textContent=`🏆 최고 ${b}번`; }
 function emoLine(){ const a=passes.map(d=>d<1.5?'⚡':d<3?'🟩':d<5?'🟨':'🐢'); const s=a.length>24?a.slice(0,11).join('')+'…'+a.slice(-11).join(''):a.join(''); return s+'💥'; }
 // 같은 모임에서 벌칙이 금방 겹치지 않게 최근 10개 피함

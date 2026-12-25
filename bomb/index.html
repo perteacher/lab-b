@@ -390,7 +390,7 @@ function doPass(){
   if(state!=='play'||paused||ended) return;
   if(!lit){ $('#msg').textContent='✋ 잠깐! 불 붙고 나서 넘기기'; return; }
   const now=performance.now(); if(passes.length&&now-lastPass<450) return;
-  const d=(now-lastPass)/1000; lastPass=now; passes.push(d);
+  holdEnd(); const d=(now-lastPass)/1000; lastPass=now; passes.push(d);
   pb.classList.remove('nudge');
   $('#cnt').textContent='👉 '+passes.length;
   const m=d<1.5?MSG_FAST:d>=5?MSG_SLOW:MSG_MID; $('#msg').textContent=m[Math.random()*m.length|0];
@@ -401,14 +401,18 @@ const pb=$('#passBtn');
 pb.addEventListener('pointerdown',e=>{ e.preventDefault(); pb.classList.add('dn'); doPass(); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>pb.addEventListener(ev,()=>pb.classList.remove('dn')));
 // 땡! 반칙: 같은 말·버벅이면 아무나 폭탄을 1초 꾹 → 그 자리에서 반칙 펑
-const HOLD=1000; let holdAt=0, holdRaf=0, holdMsg='';
-function holdEnd(){ if(!holdAt) return; holdAt=0; cancelAnimationFrame(holdRaf); cv.classList.remove('hold'); cv.style.removeProperty('--hk'); if(state==='play'&&!ended&&$('#msg').textContent.startsWith('🚨')) $('#msg').textContent=holdMsg; }
+const HOLD=1000, HOLD_GRACE=250, HOLD_MOVE=28; let holdAt=0, holdRaf=0, holdMsg='', holdShown=false, holdX=0, holdY=0, holdId=-1;
+function holdEnd(){ if(!holdAt) return; holdAt=0; holdId=-1; cancelAnimationFrame(holdRaf); cv.classList.remove('hold'); cv.style.removeProperty('--hk'); if(holdShown&&state==='play'&&!ended&&$('#msg').textContent.startsWith('🚨')) $('#msg').textContent=holdMsg; holdShown=false; }
 function holdStep(now){ if(!holdAt) return; if(state!=='play'||paused||ended||!lit){ holdEnd(); return; }
-  const k=Math.min(1,(now-holdAt)/HOLD); cv.style.setProperty('--hk',k.toFixed(2));
-  if(k>=1){ holdAt=0; cv.classList.remove('hold'); cv.style.removeProperty('--hk'); foul=true; explode(); return; }
+  const t=now-holdAt;
+  if(t>=HOLD_GRACE&&!holdShown){ holdShown=true; holdMsg=$('#msg').textContent; cv.classList.add('hold'); $('#msg').textContent='🚨 땡? 계속 누르면 반칙 펑!'; vib(10); beep(330,.08,'square',.08); }
+  const k=Math.max(0,Math.min(1,(t-HOLD_GRACE)/HOLD)); if(holdShown) cv.style.setProperty('--hk',k.toFixed(2));
+  if(k>=1){ holdAt=0; holdId=-1; holdShown=false; cv.classList.remove('hold'); cv.style.removeProperty('--hk'); foul=true; explode(); return; }
   holdRaf=requestAnimationFrame(holdStep); }
-cv.addEventListener('pointerdown',e=>{ if(state!=='play'||paused||ended||!lit) return; e.preventDefault(); holdMsg=$('#msg').textContent; holdAt=performance.now(); cv.classList.add('hold'); $('#msg').textContent='🚨 땡? 계속 누르면 반칙 펑!'; vib(10); beep(330,.08,'square',.08); holdRaf=requestAnimationFrame(holdStep); });
-['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,holdEnd));
+// 폰 건네다 손가락이 폭탄에 잠깐 닿는 건 무시: 0.25초 지나야 반응, 손가락이 미끄러지면 취소, 넘기기 누르면 취소
+cv.addEventListener('pointerdown',e=>{ if(state!=='play'||paused||ended||!lit||holdAt) return; e.preventDefault(); holdAt=performance.now(); holdShown=false; holdX=e.clientX; holdY=e.clientY; holdId=e.pointerId; holdRaf=requestAnimationFrame(holdStep); });
+cv.addEventListener('pointermove',e=>{ if(holdAt&&e.pointerId===holdId&&Math.hypot(e.clientX-holdX,e.clientY-holdY)>HOLD_MOVE) holdEnd(); });
+['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,e=>{ if(e.pointerId===holdId) holdEnd(); }));
 addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='Enter')&&!e.repeat){ if(state==='play'&&paused){ e.preventDefault(); resumeGame(); } else if(state==='play'){ e.preventDefault(); doPass(); } else if(state==='boom'&&performance.now()-boomAt>1500){ e.preventDefault(); $('#againBtn').click(); } } });
 $('#quitBtn').addEventListener('click',()=>{ state='start'; cancelAnimationFrame(raf); goHome(); });
 function pauseGame(){ if(state==='play'&&!paused&&!ended){ paused=true; $('#pauseOv').hidden=false; document.body.style.backgroundColor=''; } }

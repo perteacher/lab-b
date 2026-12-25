@@ -27,6 +27,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 h1{margin:4px 0 0;font-size:clamp(1.6rem,7.4vw,2.2rem);text-align:center;line-height:1.15}
 h1 small{display:block;font-size:.5em;color:#ffb37a;letter-spacing:.02em;margin-bottom:4px}
 .sub{color:#d9c3bb;word-break:keep-all;text-align:center;line-height:1.5;margin:8px 0 0;font-size:.95rem}
+.demoW{position:relative;width:fit-content;margin:6px auto 0;flex:none}
+.demoW canvas.bomb{margin:0}
+.say{position:absolute;left:62%;bottom:16%;background:#fff6e8;color:#3a1d14;border-radius:14px 14px 14px 4px;padding:6px 10px;font-size:.8rem;line-height:1.3;white-space:nowrap;box-shadow:0 3px 10px #0006;transform:rotate(-3deg);transition:opacity .25s,transform .25s;pointer-events:none}
+.say b{color:#e2531f}
+.say.off{opacity:0;transform:rotate(-3deg) translateY(6px)}
+@media (max-width:360px){ .say{left:48%;font-size:.72rem} }
+@media (prefers-reduced-motion:reduce){ .say{transition:none} }
 canvas.bomb{width:min(62vw,250px,24vh);height:auto;aspect-ratio:1;display:block;margin:6px auto 0;flex:none}
 .opts{width:100%;margin-top:auto;display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;align-items:center}
@@ -105,7 +112,7 @@ body{transition:background-color .2s}
 @media (orientation:landscape) and (max-height:500px){
   #play{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:8px;max-width:900px;align-items:stretch}
   #play .topic{grid-column:1;grid-row:1} #stage{grid-column:1;grid-row:2} #passBtn{grid-column:2;grid-row:1/3;height:auto}
-  #start canvas.bomb,#start h1 small{display:none} #start h1{font-size:1.4rem} #start .sub{font-size:.82rem;margin-top:2px} #start .opts{max-width:520px;gap:4px} #start .big{padding:10px} #start .seg button{padding:5px 2px} #start .fine{margin-top:2px}
+  #start .demoW,#start h1 small{display:none} #start h1{font-size:1.4rem} #start .sub{font-size:.82rem;margin-top:2px} #start .opts{max-width:520px;gap:4px} #start .big{padding:10px} #start .seg button{padding:5px 2px} #start .fine{margin-top:2px}
 }
 /* 교실 TV·PC 큰 화면: 제시어·폭탄·버튼을 크게 */
 @media (min-width:900px) and (min-height:560px) and (orientation:landscape){
@@ -138,7 +145,7 @@ body{transition:background-color .2s}
   <div class="top"><a href="../">← 실험실</a><span id="bestL" hidden></span><button class="ic" id="muteBtn" aria-label="소리">🔊</button></div>
   <h1><small>연말 모임 · 교실 · 혼자서도</small>💣 말하고 넘겨!<br>폭탄 돌리기</h1>
   <p class="sub">제시어에 맞는 말을 외치고 <b>넘기기</b> → 폰을 옆 사람에게!<br>언제 터질지는 아무도 몰라 😱</p>
-  <canvas class="bomb" id="demo" width="300" height="300"></canvas>
+  <div class="demoW"><canvas class="bomb" id="demo" width="300" height="300"></canvas><div class="say" id="say" aria-hidden="true"></div></div>
   <div class="friend" id="friend" hidden></div>
   <div class="opts">
     <div class="row"><b>제시어</b><div class="seg" id="segKind"><button data-v="cat" class="on">🗂️ 주제</button><button data-v="cho">ㄱㄴ 초성</button><button data-v="mix">🎲 섞기</button></div></div>
@@ -287,6 +294,13 @@ function mix(a,b,p){ p=Math.max(0,Math.min(1,p||0)); return a.map((v,i)=>Math.ro
 
 /* ---------- 시작 화면 데모 ---------- */
 const demo=$('#demo'), dg=demo.getContext('2d');
+/* 첫 화면 말풍선: 어떻게 노는지 예시를 번갈아 보여줌 */
+(function(){ const D=[['빨간 것','딸기'],['ㄱㅂ','김밥'],['편의점에서 파는 것','삼각김밥'],['ㅅㄱ','사과'],['폰에 꼭 있는 앱','카메라'],['겨울 하면 생각나는 것','붕어빵']];
+  const e=$('#say'); let i=0;
+  function put(){ const d=D[i++%D.length]; e.innerHTML=`<b>「${d[0]}」</b><br>"${d[1]}!" → 넘겨 👉`; }
+  put(); setInterval(()=>{ if($('#start').hidden) return; e.classList.add('off'); setTimeout(()=>{ put(); e.classList.remove('off'); },260); },2600);
+})();
+
 let raf=0, state='start';
 function demoLoop(ts){ if(state!=='start') return; const t=ts/1000, ph=(t%4)/4;
   drawBomb(dg,300,ph*ph*.9,1-ph*.85,RM?0:Math.sin(t*(4+ph*20))*.04*ph,t,true); raf=requestAnimationFrame(demoLoop); }

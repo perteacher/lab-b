@@ -333,7 +333,7 @@ function show(id){ ['#start','#play','#boom'].forEach(s=>$(s).hidden=s!==id); }
 let foul=false, topicK=0, coach=false, coachShown=false, rescue=false;
 let played=0; try{ played=+localStorage.getItem('bmb_n')||0; }catch(_){}
 function startGame(){
-  ac(); cancelAnimationFrame(raf);
+  ac(); cancelAnimationFrame(raf); wakeOn();
   topicK=pickTopic(); topic=TOPICS[topicK];
   $('#tk').textContent=topic.k==='h'?'초성 제시어':'제시어';
   $('#tw').textContent=topic.w;
@@ -429,7 +429,11 @@ quitB.addEventListener('click',()=>{ const now=performance.now();
   if(!quitArm||now-quitArm>2000){ quitArm=now; quitB.textContent='✕ 정말? 한 번 더'; quitB.classList.add('arm'); clearTimeout(quitTO); quitTO=setTimeout(quitReset,2000); return; }
   quitReset(); if(holdAt) holdEnd(); state='start'; cancelAnimationFrame(raf); goHome(); });
 function pauseGame(){ if(state==='play'&&!paused&&!ended){ paused=true; $('#pauseOv').hidden=false; document.body.style.backgroundColor=''; } }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
+// 화면 꺼짐 방지: 판 하는 동안 + 펑 화면(벌칙 정하는 동안)엔 폰 화면이 어두워지지 않게. 시작 화면으로 가면 풀어 줌.
+let wl=null, wlWant=false;
+async function wakeOn(){ wlWant=true; try{ if(!wl&&navigator.wakeLock&&!document.hidden){ wl=await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>{ wl=null; }); if(!wlWant) wakeOff(); } }catch(_){ wl=null; } }
+function wakeOff(){ wlWant=false; try{ if(wl){ const w=wl; wl=null; w.release(); } }catch(_){} }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); else if(wlWant) wakeOn(); });
 addEventListener('pagehide',pauseGame);
 // 폰에서 전화·알림창 등으로 포커스만 빼앗길 때도 멈춤 (PC는 다른 창 클릭에 멈추지 않게 터치 기기만)
 if(matchMedia('(pointer:coarse)').matches) addEventListener('blur',pauseGame);
@@ -505,7 +509,7 @@ $('#penRe').addEventListener('click',()=>{ const b=$('#penRe'); if(b.disabled||!
 });
 $('#againBtn').addEventListener('click',()=>{ if(performance.now()-boomAt<700) return; startGame(); });
 $('#homeBtn').addEventListener('click',goHome);
-function goHome(){ show('#start'); state='start'; showBest(); document.body.style.backgroundColor=''; $('#pauseOv').hidden=true; raf=requestAnimationFrame(demoLoop); }
+function goHome(){ wakeOff(); show('#start'); state='start'; showBest(); document.body.style.backgroundColor=''; $('#pauseOv').hidden=true; raf=requestAnimationFrame(demoLoop); }
 $('#goBtn').addEventListener('click',startGame);
 
 /* ---------- 공유 ---------- */

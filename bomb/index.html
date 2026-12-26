@@ -447,9 +447,11 @@ function explode(){
   ended=true; state='boom'; boomAt=performance.now(); cancelAnimationFrame(raf); pb.classList.remove('nudge');
   sBoom(); vib([300,80,200]);
   const n=passes.length, slow=passes.length?Math.max(...passes):0, slowI=passes.indexOf(slow)+1;
+  // 다 비슷하게 빨랐으면 '제일 오래 고민'은 의미 없음: 2초 넘고 평균의 1.6배 이상일 때만
+  const slowShow=n>=2&&slow>=2&&slow>=1.6*(passes.reduce((a,c)=>a+c,0)/n);
   const holdLast=(performance.now()-lastPass)/1000;
   const tl=foul?{t:'🚨 땡! 반칙 아웃',avg:n?elapsed/n:0}:titleOf(n,elapsed,topic.k==='h');
-  result={n,time:elapsed,topicK,topic,slow,slowI,holdLast,emo:emoLine(),pen:usePen?randPen():null,tl,vs:(fr&&topicK===fr.k)?fr.c:null,rec:0,foul};
+  result={n,time:elapsed,topicK,topic,slow,slowI,holdLast,slowShow,emo:emoLine(),pen:usePen?randPen():null,tl,vs:(fr&&topicK===fr.k)?fr.c:null,rec:0,foul};
   document.body.style.backgroundColor='';
   $('#ttl').textContent=tl.t+(n?` · 평균 ${tl.avg.toFixed(1)}초에 하나`:'');
   // 화면
@@ -461,7 +463,7 @@ function explode(){
   const pe=$('#pen'); pe.style.display=usePen?'':'none'; if(usePen){ penReset(); $('#penW').textContent=result.pen; pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); }
   let h=[];
   if(fr&&topicK===fr.k){ const d=n-fr.c; h.push(d>0?`💌 친구 ${fr.c}번 vs 나 ${n}번 → 이겼다! 😎`:d<0?`💌 친구 ${fr.c}번 vs 나 ${n}번 → 졌다… 한 판 더?`:`💌 친구랑 ${n}번 동점! 🤝`); }
-  if(n>=2) h.push(`🐢 제일 오래 고민: ${slowI}번째 차례 ${slow.toFixed(1)}초`);
+  if(slowShow) h.push(`🐢 제일 오래 고민: ${slowI}번째 차례 ${slow.toFixed(1)}초`);
   if(foul) h.push('🚨 다 같이 땡! 반칙으로 터짐 (같은 말·버벅 아웃)');
   else if(holdLast<1) h.push('😱 받자마자 터짐… 억울 인정');
   else if(n===0) h.push('😳 첫 사람 손에서 바로 펑!');
@@ -540,7 +542,7 @@ function drawCard(){
   x.fillStyle='#fff4e6'; rr(x,90,600,W-180,170,30); x.fill(); x.fillStyle='#b8551f'; x.font=`900 34px ${F}`; x.fillText(result.topic.k==='h'?'초성 제시어':'제시어',W/2,655);
   x.fillStyle='#2b1408'; let fs=76; x.font=`900 ${fs}px ${F}`; while(x.measureText(result.topic.w).width>W-240&&fs>40){ fs-=4; x.font=`900 ${fs}px ${F}`; } x.fillText(result.topic.w,W/2,740);
   x.fillStyle='#fff'; x.font=`900 92px ${F}`; x.fillText(`${result.n}번 넘기고 ${result.foul?'반칙 펑!':'펑!'}`,W/2,900);
-  x.fillStyle='#ffd2b0'; x.font=`800 42px ${F}`; x.fillText(`⏱ ${result.time.toFixed(1)}초 버팀${result.n>=2?`  ·  🐢 최장 고민 ${result.slow.toFixed(1)}초`:''}`,W/2,970);
+  x.fillStyle='#ffd2b0'; x.font=`800 42px ${F}`; x.fillText(`⏱ ${result.time.toFixed(1)}초 버팀${result.slowShow?`  ·  🐢 최장 고민 ${result.slow.toFixed(1)}초`:''}`,W/2,970);
   x.font=`48px ${F}`; const em=result.emo; let ef=48; while(x.measureText(em).width>W-120&&ef>24){ ef-=2; x.font=`${ef}px ${F}`; } x.fillText(em,W/2,1050);
   if(result.pen){ x.font=`800 38px ${F}`; let ls=wrap(x,result.pen,W-240); if(ls.length>2) ls=[ls[0],ls[1].slice(0,-1)+'…']; const bh=ls.length>1?168:120; x.fillStyle='rgba(0,0,0,.35)'; rr(x,90,1095,W-180,bh,26); x.fill(); x.fillStyle='#ffb37a'; x.font=`900 30px ${F}`; x.fillText('😈 벌칙',W/2,1140); x.fillStyle='#fff'; x.font=`800 38px ${F}`; ls.forEach((l,i)=>x.fillText(l,W/2,1190+i*48)); }
   // 도장: 친구 대결 / 신기록

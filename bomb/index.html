@@ -75,6 +75,7 @@ body.fr .sub{font-size:.88rem;margin-top:4px}
 #passBtn .tv{display:none}
 #passBtn small{display:block;font-size:.55em;opacity:.8;margin-top:4px;font-weight:800}
 #quitBtn{position:absolute;left:0;top:0;background:none;color:#b89a90;font-size:.85rem;font-weight:700;padding:8px 4px}
+#quitBtn.arm{color:#fff;background:#c0392b;border-radius:10px;padding:8px 10px;z-index:3}
 #pauseOv{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;font-weight:900;font-size:1.3rem;text-align:center;gap:10px}
 #pauseOv[hidden]{display:none}
 #pauseOv small{font-size:.85rem;color:#ccc;font-weight:700}
@@ -337,7 +338,7 @@ function startGame(){
   $('#tw').textContent=topic.w;
   $('#tr').textContent=topic.k==='h'?'이 초성으로 된 단어 말하고 넘기기!':'이거 하나 말하고 넘기기!';
   const tp=$('#topic'); tp.classList.remove('flip'); void tp.offsetWidth; tp.classList.add('flip');
-  show('#play'); state='play'; ended=false; foul=false; paused=false; passes=[]; elapsed=0; fuseT=fuseLen();
+  show('#play'); quitReset(); state='play'; ended=false; foul=false; paused=false; passes=[]; elapsed=0; fuseT=fuseLen();
   $('#cnt').textContent='👉 0'; $('#msg').textContent=sess.length?'👀 제시어 읽어! 방금 터진 사람부터 시작':'👀 제시어 읽어! 곧 불 붙는다…';
   $('#copyBox').style.display='none';
   // 제시어 읽을 1.2초: 그동안 심지·째깍 멈춤, 넘기기 안 먹힘
@@ -420,7 +421,12 @@ cv.addEventListener('pointerdown',e=>{ if(state!=='play'||paused||ended||!lit||h
 cv.addEventListener('pointermove',e=>{ if(holdAt&&e.pointerId===holdId&&Math.hypot(e.clientX-holdX,e.clientY-holdY)>HOLD_MOVE) holdEnd(); });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,e=>{ if(e.pointerId===holdId) holdEnd(); }));
 addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='Enter')&&!e.repeat){ if(state==='play'&&paused){ e.preventDefault(); resumeGame(); } else if(state==='play'){ e.preventDefault(); doPass(); } else if(state==='boom'&&performance.now()-boomAt>1500){ e.preventDefault(); $('#againBtn').click(); } } });
-$('#quitBtn').addEventListener('click',()=>{ state='start'; cancelAnimationFrame(raf); goHome(); });
+// ✕ 그만: 폰 건네다 모서리 스치는 것·터지기 직전 도망 방지 → 2초 안에 두 번 눌러야 그만 (폭탄은 계속 째깍)
+let quitArm=0, quitTO=0; const quitB=$('#quitBtn');
+function quitReset(){ quitArm=0; clearTimeout(quitTO); quitB.textContent='✕ 그만'; quitB.classList.remove('arm'); }
+quitB.addEventListener('click',()=>{ const now=performance.now();
+  if(!quitArm||now-quitArm>2000){ quitArm=now; quitB.textContent='✕ 정말? 한 번 더'; quitB.classList.add('arm'); clearTimeout(quitTO); quitTO=setTimeout(quitReset,2000); return; }
+  quitReset(); if(holdAt) holdEnd(); state='start'; cancelAnimationFrame(raf); goHome(); });
 function pauseGame(){ if(state==='play'&&!paused&&!ended){ paused=true; $('#pauseOv').hidden=false; document.body.style.backgroundColor=''; } }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
 addEventListener('pagehide',pauseGame);

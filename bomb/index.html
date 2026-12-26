@@ -96,6 +96,7 @@ body{transition:background-color .2s}
 .pen .w{font-size:1.25rem;font-weight:900;margin:4px 0 2px;line-height:1.35;word-break:keep-all}
 .pen button{background:#2b140814;border-radius:99px;padding:6px 14px;font-size:.85rem;font-weight:800;margin-top:6px;color:#5b2c14}
 .pen.flip{animation:flip .5s ease-out}
+.pen button.used{background:#2b140808;color:#9a6a4c}
 .hint{font-size:.85rem;color:#d9c3bb;margin-top:8px;text-align:center;line-height:1.45}
 .btns{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:12px}
 .btns .big{grid-column:1/3;margin-top:0}
@@ -453,7 +454,7 @@ function explode(){
   const b=$('#bang'); b.textContent=foul?'땡!!! 🚨':['펑!!! 💥','콰광!!! 💥','펑!!!!! 💥'][Math.random()*3|0]; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   $('#stat').innerHTML=`${topic.k==='h'?'초성 ':''}「${esc(topic.w)}」<br><em>${n}번</em> 넘기고 <em>${elapsed.toFixed(1)}초</em> 만에 ${foul?'반칙 펑!':'펑!'}`;
   $('#emo').textContent=result.emo;
-  const pe=$('#pen'); pe.style.display=usePen?'':'none'; if(usePen){ $('#penW').textContent=result.pen; pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); }
+  const pe=$('#pen'); pe.style.display=usePen?'':'none'; if(usePen){ penReset(); $('#penW').textContent=result.pen; pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); }
   let h=[];
   if(fr&&topicK===fr.k){ const d=n-fr.c; h.push(d>0?`💌 친구 ${fr.c}번 vs 나 ${n}번 → 이겼다! 😎`:d<0?`💌 친구 ${fr.c}번 vs 나 ${n}번 → 졌다… 한 판 더?`:`💌 친구랑 ${n}번 동점! 🤝`); }
   if(n>=2) h.push(`🐢 제일 오래 고민: ${slowI}번째 차례 ${slow.toFixed(1)}초`);
@@ -492,7 +493,16 @@ function emoLine(){ const a=passes.map(d=>d<1.5?'⚡':d<3?'🟩':d<5?'🟨':'�
 // 같은 모임에서 벌칙이 금방 겹치지 않게 최근 10개 피함
 const penRecent=[];
 function randPen(){ let i; do{ i=Math.random()*PEN.length|0; }while(penRecent.includes(i)&&penRecent.length<PEN.length); penRecent.push(i); if(penRecent.length>10) penRecent.shift(); penIdx=i; return PEN[i]; }
-$('#penRe').addEventListener('click',()=>{ result.pen=randPen(); $('#penW').textContent=result.pen; const pe=$('#pen'); pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); beep(880,.06,'triangle',.12,1320); });
+// 다른 벌칙은 한 판에 딱 1번 — 룰렛처럼 돌다가 멈춤, 바꾼 건 무조건 확정(쉬운 벌칙 나올 때까지 계속 바꾸기 방지)
+let penSpin=0;
+function penReset(){ const b=$('#penRe'); b.disabled=false; b.classList.remove('used'); b.textContent='🎲 다른 벌칙 (딱 1번 찬스!)'; clearInterval(penSpin); }
+$('#penRe').addEventListener('click',()=>{ const b=$('#penRe'); if(b.disabled||!result) return; b.disabled=true; b.classList.add('used'); b.textContent='🎰 두구두구…';
+  const w=$('#penW'), pe=$('#pen'), fin=randPen(); const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches; let k=0; const steps=reduce?0:9;
+  clearInterval(penSpin);
+  const land=()=>{ clearInterval(penSpin); result.pen=fin; w.textContent=fin; pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip'); beep(880,.07,'triangle',.14,1320); b.textContent='🔒 찬스 끝 — 이걸로 확정!'; };
+  if(!steps){ land(); return; }
+  penSpin=setInterval(()=>{ if(++k>steps){ land(); return; } let j; do{ j=Math.random()*PEN.length|0; }while(PEN[j]===fin); w.textContent=PEN[j]; beep(500+k*40,.03,'square',.05); },70+0);
+});
 $('#againBtn').addEventListener('click',()=>{ if(performance.now()-boomAt<700) return; startGame(); });
 $('#homeBtn').addEventListener('click',goHome);
 function goHome(){ show('#start'); state='start'; showBest(); document.body.style.backgroundColor=''; $('#pauseOv').hidden=true; raf=requestAnimationFrame(demoLoop); }

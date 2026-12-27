@@ -233,11 +233,16 @@ seg('#segKind',kind,v=>kind=v); seg('#segLen',len,v=>len=v); seg('#segPen',usePe
 
 /* ---------- 친구 링크 ---------- */
 const Q=new URLSearchParams(location.search);
+// 받침 따라 '로/으로' (초성 글자는 이름 기준: ㄹ리을만 '로')
+function ro(w){ const c=String(w).trim().slice(-1), n=c.charCodeAt(0);
+  if(n>=0xAC00&&n<=0xD7A3){ const j=(n-0xAC00)%28; return (j===0||j===8)?'로':'으로'; }
+  if(n>=0x3131&&n<=0x314E) return c==='ㄹ'?'로':'으로';
+  return '(으)로'; }
 let fr=null;
 { const c=parseInt(Q.get('c'),10), k=parseInt(Q.get('k'),10);
   if(c>=0&&c<=300&&String(c)===Q.get('c')&&k>=0&&k<TOPICS.length&&String(k)===Q.get('k')) fr={c,k}; }
 if(fr){ const t=TOPICS[fr.k]; const e=$('#friend'); e.hidden=false; document.body.classList.add('fr');
-  e.innerHTML=`💌 친구는 ${t.k==='h'?'초성 ':''}「${esc(t.w)}」로<br><span style="color:#ffb37a">${fr.c}번</span> 넘기고 펑! 같은 제시어로 도전?`;
+  e.innerHTML=`💌 친구는 ${t.k==='h'?'초성 ':''}「${esc(t.w)}」${ro(t.w)}<br>${fr.c?`<span style="color:#ffb37a">${fr.c}번</span> 넘기고 펑!`:'<span style="color:#ffb37a">한 번도 못 넘기고</span> 펑!'} 같은 제시어로 도전?`;
   $('#goBtn').textContent='🔥 같은 제시어로 불 붙이기'; }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
